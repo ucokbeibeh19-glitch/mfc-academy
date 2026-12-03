@@ -8,7 +8,7 @@ export const CLASS_HIERARCHY_NODES = [
     header: "afx.h",
     badge: "Core Classic MFC",
     description:
-      "Akar dari hampir seluruh hierarki kelas MFC. Menyediakan infrastruktur Run-Time Type Information (RTTI) kustom milik MFC, dukungan Serialization, dan diagnostic dumping. CObject TIDAK memiliki data member virtual table untuk Windows message handling — itu baru muncul di CCmdTarget.",
+      "Akar dari hampir seluruh hierarki kelas MFC. Menyediakan infrastruktur Run-Time Type Information (RTTI) kustom milik MFC, dukungan Serialization, dan diagnostic dumping. CObject TIDAK memiliki data member virtual table untuk Windows message handling: itu baru muncul di CCmdTarget.",
     virtualMethods: [
       "virtual CRuntimeClass* GetRuntimeClass() const",
       "virtual void Serialize(CArchive& ar)",
@@ -67,7 +67,7 @@ export const CLASS_HIERARCHY_NODES = [
     header: "afxwin.h",
     badge: "Core Classic MFC",
     description:
-      "Wrapper C++ di sekitar HWND Win32. Hampir semua objek visual di MFC — frame window, dialog, view, hingga kontrol seperti tombol — adalah turunan dari CWnd. CWnd menjembatani WindowProc gaya-C Win32 dengan mekanisme Message Map yang object-oriented.",
+      "Wrapper C++ di sekitar HWND Win32. Hampir semua objek visual di MFC: frame window, dialog, view, hingga kontrol seperti tombol: adalah turunan dari CWnd. CWnd menjembatani WindowProc gaya-C Win32 dengan mekanisme Message Map yang object-oriented.",
     virtualMethods: [
       "virtual BOOL PreCreateWindow(CREATESTRUCT& cs)",
       "virtual LRESULT WindowProc(UINT message, WPARAM wParam, LPARAM lParam)",
@@ -96,7 +96,7 @@ export const CLASS_HIERARCHY_NODES = [
     header: "afxwin.h",
     badge: "Core Classic MFC",
     description:
-      "Jendela bingkai induk untuk aplikasi MDI (Multiple Document Interface) — membungkus client area khusus MDI yang menampung banyak CMDIChildWnd sekaligus.",
+      "Jendela bingkai induk untuk aplikasi MDI (Multiple Document Interface): membungkus client area khusus MDI yang menampung banyak CMDIChildWnd sekaligus.",
     virtualMethods: ["virtual CMDIChildWnd* MDIGetActive(BOOL* pbMaximized = NULL) const"],
     macros: ["DECLARE_DYNCREATE"],
   },
@@ -122,7 +122,7 @@ export const CLASS_HIERARCHY_NODES = [
     header: "afxdialogex.h",
     badge: "VS2010 Feature Pack",
     description:
-      "Varian CDialog yang ditambahkan sejak MFC Feature Pack (VS2008 SP1/VS2010) dengan dukungan visual theming Office/Aero bawaan — seperti gradient background dan dukungan rendering tema modern — tanpa kode tambahan dari developer.",
+      "Varian CDialog yang ditambahkan sejak MFC Feature Pack (VS2008 SP1/VS2010) dengan dukungan visual theming Office/Aero bawaan: seperti gradient background dan dukungan rendering tema modern: tanpa kode tambahan dari developer.",
     virtualMethods: ["virtual BOOL OnEraseBkgnd(CDC* pDC)"],
     macros: ["DECLARE_DYNAMIC"],
   },
@@ -157,7 +157,7 @@ export const CLASS_HIERARCHY_NODES = [
     header: "afxext.h",
     badge: "Core Classic MFC",
     description:
-      "View berbasis resource dialog template (.rc), menggabungkan kemudahan tata letak dialog editor dengan arsitektur Document/View penuh — populer untuk form data-entry.",
+      "View berbasis resource dialog template (.rc), menggabungkan kemudahan tata letak dialog editor dengan arsitektur Document/View penuh: populer untuk form data-entry.",
     virtualMethods: ["virtual void OnInitialUpdate() override"],
     macros: ["DECLARE_DYNCREATE"],
   },
@@ -167,7 +167,7 @@ export const CLASS_HIERARCHY_NODES = [
     header: "afxwin.h",
     badge: "Core Classic MFC",
     description:
-      "PENTING: CDocument TIDAK mewarisi CWnd — ia murni objek data tanpa jendela. Bertugas menyimpan data aplikasi, menangani Serialize(), dan memberi tahu seluruh CView terkait lewat UpdateAllViews() setiap kali data berubah.",
+      "PENTING: CDocument TIDAK mewarisi CWnd: ia murni objek data tanpa jendela. Bertugas menyimpan data aplikasi, menangani Serialize(), dan memberi tahu seluruh CView terkait lewat UpdateAllViews() setiap kali data berubah.",
     virtualMethods: [
       "virtual BOOL OnNewDocument()",
       "virtual BOOL OnOpenDocument(LPCTSTR lpszPathName)",

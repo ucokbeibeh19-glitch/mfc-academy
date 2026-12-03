@@ -25,7 +25,7 @@ export const WIZARD_STEPS = [
         value: "Dialog",
         label: "Dialog Based",
         detail:
-          "Tidak ada arsitektur Document/View sama sekali — aplikasi berupa satu dialog box tunggal sebagai jendela utama.",
+          "Tidak ada arsitektur Document/View sama sekali: aplikasi berupa satu dialog box tunggal sebagai jendela utama.",
       },
       {
         value: "MultiTopLevel",
@@ -125,22 +125,22 @@ export const GENERATED_FILES_EXPLANATION = [
   {
     file: "MainFrm.h / MainFrm.cpp",
     purpose:
-      "Definisi kelas CMainFrame (turunan CFrameWnd/CMDIFrameWnd) — jendela bingkai utama yang menampung menu, toolbar, status bar, dan client area tempat CView ditampilkan.",
+      "Definisi kelas CMainFrame (turunan CFrameWnd/CMDIFrameWnd): jendela bingkai utama yang menampung menu, toolbar, status bar, dan client area tempat CView ditampilkan.",
   },
   {
     file: "[Project]Doc.h / [Project]Doc.cpp",
     purpose:
-      "Definisi kelas dokumen turunan CDocument — tempat menyimpan data aplikasi dan logika Serialize().",
+      "Definisi kelas dokumen turunan CDocument: tempat menyimpan data aplikasi dan logika Serialize().",
   },
   {
     file: "[Project]View.h / [Project]View.cpp",
     purpose:
-      "Definisi kelas view turunan CView — bertanggung jawab merender data dokumen lewat OnDraw(CDC*) dan menangani input pengguna pada area kerja.",
+      "Definisi kelas view turunan CView: bertanggung jawab merender data dokumen lewat OnDraw(CDC*) dan menangani input pengguna pada area kerja.",
   },
   {
     file: "[Project].h / [Project].cpp",
     purpose:
-      "Definisi kelas aplikasi turunan CWinApp (mis. CMyApp) — titik masuk logis InitInstance() yang mendaftarkan Document Template dan menampilkan jendela utama.",
+      "Definisi kelas aplikasi turunan CWinApp (mis. CMyApp): titik masuk logis InitInstance() yang mendaftarkan Document Template dan menampilkan jendela utama.",
   },
 ];
 

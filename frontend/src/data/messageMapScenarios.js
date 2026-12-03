@@ -36,7 +36,7 @@ export const TRACER_SCENARIOS = [
       },
       {
         node: "CMyView (CView)",
-        title: "4. Dicek di View — Tidak Ditemukan",
+        title: "4. Dicek di View: Tidak Ditemukan",
         narration:
           "Message Map milik CMyView diperiksa baris demi baris untuk entry ON_COMMAND(ID_FILE_SAVE, ...). Karena tidak ada, pencarian otomatis naik ke base class berikutnya dalam rantai: CDocument.",
         highlightFile: "MyView.cpp",
@@ -88,13 +88,13 @@ END_MESSAGE_MAP()`,
     id: "scenario-wm-paint",
     label: "Window Message: WM_PAINT (Redraw Layar)",
     description:
-      "Windows meminta jendela menggambar ulang dirinya (misal setelah jendela lain yang menutupinya dipindah). Ini adalah Window Message murni, BUKAN Command Message — tidak melalui Command Routing, langsung ditangani oleh jendela yang menerimanya.",
+      "Windows meminta jendela menggambar ulang dirinya (misal setelah jendela lain yang menutupinya dipindah). Ini adalah Window Message murni, BUKAN Command Message: tidak melalui Command Routing, langsung ditangani oleh jendela yang menerimanya.",
     steps: [
       {
         node: "Windows OS / Message Queue",
         title: "1. OS Mengirim WM_PAINT",
         narration:
-          "Windows menandai area jendela 'invalid' (misal karena overlap) dan mengirim WM_PAINT langsung ke HWND dari CMyView — tidak ada proses routing bertingkat seperti Command Message.",
+          "Windows menandai area jendela 'invalid' (misal karena overlap) dan mengirim WM_PAINT langsung ke HWND dari CMyView: tidak ada proses routing bertingkat seperti Command Message.",
         highlightFile: null,
         highlightLines: [],
         logLine: "Window message WM_PAINT dikirim langsung ke HWND CMyView.",
@@ -103,7 +103,7 @@ END_MESSAGE_MAP()`,
         node: "CMyView (CView)",
         title: "2. Message Map Mencari ON_WM_PAINT",
         narration:
-          "Karena ini Window Message (bukan Command), MFC langsung mencari entry ON_WM_PAINT() pada Message Map CMyView TANPA perlu naik ke CDocument atau CFrameWnd — window message selalu ditangani di jendela penerimanya sendiri.",
+          "Karena ini Window Message (bukan Command), MFC langsung mencari entry ON_WM_PAINT() pada Message Map CMyView TANPA perlu naik ke CDocument atau CFrameWnd: window message selalu ditangani di jendela penerimanya sendiri.",
         highlightFile: "MyView.cpp",
         highlightLines: [1, 2],
         logLine: "CMyView::OnPaint() ditemukan langsung di Message Map lokal.",
@@ -141,7 +141,7 @@ void CMyView::OnPaint()
         node: "Windows OS / Message Queue",
         title: "1. OS Mengirim WM_COMMAND(BN_CLICKED)",
         narration:
-          "Tombol child control mengirim notifikasi BN_CLICKED yang dibungkus sebagai WM_COMMAND ke parent dialog (bukan ke dirinya sendiri) — HIWORD(wParam) berisi kode notifikasi BN_CLICKED.",
+          "Tombol child control mengirim notifikasi BN_CLICKED yang dibungkus sebagai WM_COMMAND ke parent dialog (bukan ke dirinya sendiri): HIWORD(wParam) berisi kode notifikasi BN_CLICKED.",
         highlightFile: null,
         highlightLines: [],
         logLine: "WM_COMMAND(HIWORD=BN_CLICKED, LOWORD=IDC_BTN_HITUNG) dikirim ke parent dialog.",
