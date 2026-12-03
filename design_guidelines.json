@@ -1,0 +1,481 @@
+{
+  "project_title": "MSDN MFC Visual Studio 2010 Interactive Learning & Reference Portal",
+  "app_type": "technical_documentation_portal",
+  "locale": "id-ID",
+  "technical_dialect": "Bahasa Indonesia dengan terminologi asli C++/Win32/MFC",
+  "design_identity": {
+    "persona": "E1 Creative Master - MSDN Classic & Visual Studio 2010 High-Precision Engineering Blend",
+    "core_metaphor": "Visual Studio 2010 IDE meets Authentic MSDN Library Knowledge Base",
+    "theme_system": {
+      "default_theme": "light",
+      "mode_switch": "Persisted in localStorage with high-contrast mature dark mode (VS2010 Dark IDE palette, not raw negative invert)"
+    }
+  },
+  "typography": {
+    "font_family_hierarchy": {
+      "headings": "Segoe UI, -apple-system, BlinkMacSystemFont, 'Segoe UI Symbol', system-ui, sans-serif",
+      "body": "Segoe UI, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+      "code_mono": "Consolas, 'Courier New', Menlo, Monaco, monospace",
+      "table_headers": "Segoe UI Semibold, system-ui, sans-serif"
+    },
+    "scale": {
+      "h1_hero": "text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight",
+      "h2_section": "text-2xl sm:text-3xl font-semibold tracking-tight leading-snug border-b pb-2",
+      "h3_subsection": "text-xl sm:text-2xl font-semibold tracking-normal text-slate-800 dark:text-slate-100",
+      "h4_card_title": "text-base sm:text-lg font-semibold tracking-normal",
+      "body_text": "text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300",
+      "technical_caption": "text-xs font-mono text-slate-500 dark:text-slate-400 tracking-wider uppercase",
+      "code_inline": "font-mono text-xs sm:text-sm px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-blue-800 dark:text-blue-300 border border-slate-200 dark:border-slate-700"
+    },
+    "rules": [
+      "DO NOT use generic Inter for headings. Use Segoe UI / Segoe UI Semibold for authentic Microsoft MSDN feel.",
+      "Inline macros and types like CWinApp, DECLARE_MESSAGE_MAP(), AFX_MSG must use code_inline styling.",
+      "Heading 2 (H2) must have subtle bottom divider (border-b) mimicking MSDN documentation article sections."
+    ]
+  },
+  "colors": {
+    "archetype": "Swiss & High-Contrast meets MSDN Heritage Blue",
+    "light_palette": {
+      "msdn_blue_primary": "#00569D",
+      "msdn_blue_hover": "#00407A",
+      "msdn_sky_accent": "#0078D4",
+      "header_background": "#F3F5F8",
+      "header_border": "#D2D6DC",
+      "sidebar_background": "#F9FAFC",
+      "sidebar_border": "#E2E8F0",
+      "content_background": "#FFFFFF",
+      "content_surface": "#F8FAFC",
+      "code_block_bg": "#F4F6F9",
+      "code_block_header": "#EAEEF3",
+      "border_default": "#CBD5E1",
+      "border_subtle": "#E2E8F0",
+      "text_primary": "#0F172A",
+      "text_secondary": "#475569",
+      "callout_tip_bg": "#EFF6FF",
+      "callout_tip_border": "#93C5FD",
+      "callout_tip_text": "#1E40AF",
+      "callout_warning_bg": "#FEFCE8",
+      "callout_warning_border": "#FDE047",
+      "callout_warning_text": "#854D0E",
+      "callout_danger_bg": "#FEF2F2",
+      "callout_danger_border": "#FCA5A5",
+      "callout_danger_text": "#991B1B"
+    },
+    "dark_palette": {
+      "vs2010_dark_primary": "#1E1E1E",
+      "vs2010_dark_surface": "#252526",
+      "vs2010_dark_sidebar": "#181818",
+      "vs2010_dark_header": "#2D2D30",
+      "vs2010_accent_blue": "#007ACC",
+      "vs2010_accent_cyan": "#4EC9B0",
+      "code_block_bg": "#1E1E1E",
+      "code_block_header": "#2D2D30",
+      "border_default": "#3E3E42",
+      "border_subtle": "#2D2D30",
+      "text_primary": "#D4D4D4",
+      "text_secondary": "#9E9E9E",
+      "callout_tip_bg": "#14253D",
+      "callout_tip_border": "#1E4976",
+      "callout_tip_text": "#93C5FD",
+      "callout_warning_bg": "#332B00",
+      "callout_warning_border": "#665400",
+      "callout_warning_text": "#FDE047",
+      "callout_danger_bg": "#371414",
+      "callout_danger_border": "#631F1F",
+      "callout_danger_text": "#FCA5A5"
+    },
+    "forbidden_colors": [
+      "#7351B7",
+      "#1B93A4"
+    ]
+  },
+  "layout_structure": {
+    "desktop_three_panel_layout": {
+      "header_height": "h-14",
+      "left_sidebar_width": "w-72 lg:w-80 flex-shrink-0",
+      "main_reading_width": "flex-1 min-w-0 max-w-5xl mx-auto px-4 sm:px-8 py-8",
+      "right_in_page_toc_width": "hidden xl:block w-60 flex-shrink-0 pr-4 py-8"
+    },
+    "header_spec": {
+      "style": "sticky top-0 z-40 border-b border-border bg-white/95 dark:bg-[#252526]/95 backdrop-blur-md shadow-xs",
+      "left_zone": "Brand emblem (MFC 10.0 icon + 'MSDN Library' badge + VS2010 edition label) + mobile sidebar toggle",
+      "center_zone": "Global Instant Search Command Palette trigger (Ctrl+K) with instant modal filter",
+      "right_zone": "Learning Progress Bar (X/16 Bab, % selesai), Quick View Mode Tabs (Docs, Visual Lab, Cheat Sheet, Kuis, Roadmap), Settings Button, Light/Dark Toggle"
+    },
+    "sidebar_treeview_spec": {
+      "style": "overflow-y-auto border-r border-border bg-slate-50/60 dark:bg-[#181818] p-3 text-sm select-none",
+      "grouping": "5 Bagian Utama (Parts I to V) membungkus 16 Bab dengan icon Folder expand/collapse (+/-) khas MSDN",
+      "item_states": {
+        "active": "bg-blue-100 dark:bg-[#007ACC]/30 text-blue-900 dark:text-blue-100 font-semibold border-l-3 border-blue-600 dark:border-blue-400 pl-2.5",
+        "completed": "after:content-['✓'] after:ml-auto after:text-xs after:text-emerald-600 dark:after:text-emerald-400",
+        "default": "text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 rounded px-2 py-1.5 transition-colors cursor-pointer"
+      }
+    }
+  },
+  "sections_and_curriculum_16_bab": [
+    {
+      "part_id": "part-1",
+      "part_title": "Bagian I: Arsitektur Fundamental & Runtime MFC",
+      "description": "Prinsip dasar abstraksi Win32, runtime class information, dan loop aplikasi.",
+      "chapters": [
+        {
+          "id": "bab-1",
+          "title": "Bab 1: Pengenalan MFC, Visual C++ 2010 & Anatomi Solusi",
+          "category": "Fundamental",
+          "focus": "Sejarah MFC 10.0, perbandingan vs Win32 murni, stdafx.h/pch, TargetVer.h, konfigurasi compiler VS2010."
+        },
+        {
+          "id": "bab-2",
+          "title": "Bab 2: CObject: Akar Segala Kelas & Dynamic Creation",
+          "category": "Fundamental",
+          "focus": "CRuntimeClass, DECLARE_DYNAMIC vs DECLARE_DYNCREATE, RTTI kustom MFC, IsKindOf, Serialization dasar."
+        },
+        {
+          "id": "bab-3",
+          "title": "Bab 3: Siklus Hidup CWinApp & Inisialisasi Instance",
+          "category": "Core Architecture",
+          "focus": "InitInstance(), Run(), ExitInstance(), WinMain tersembunyi (AfxWinMain), InitCommonControlsEx."
+        }
+      ]
+    },
+    {
+      "part_id": "part-2",
+      "part_title": "Bagian II: Message Maps & Command Routing Architecture",
+      "description": "Mekanisme pengiriman event Windows tanpa virtual table overhead.",
+      "chapters": [
+        {
+          "id": "bab-4",
+          "title": "Bab 4: Anatomi Message Map (DECLARE_MESSAGE_MAP & BEGIN_MESSAGE_MAP)",
+          "category": "Message Handling",
+          "focus": "Struktur AFX_MSGMAP_ENTRY, pencarian linear vs hash table, ON_COMMAND, ON_WM_PAINT, ON_WM_LBUTTONDOWN."
+        },
+        {
+          "id": "bab-5",
+          "title": "Bab 5: Hierarki Command Routing (CView -> CDocument -> CFrameWnd -> CWinApp)",
+          "category": "Message Handling",
+          "focus": "OnCmdMsg dispatching cascade, routing perintah menu/toolbar, interupsi command handler kustom."
+        },
+        {
+          "id": "bab-6",
+          "title": "Bab 6: UI Update Handlers (ON_UPDATE_COMMAND_UI)",
+          "category": "Message Handling",
+          "focus": "CCmdUI state machine: Enable, SetCheck, SetRadio, peremajaan menu item & toolbar real-time."
+        }
+      ]
+    },
+    {
+      "part_id": "part-3",
+      "part_title": "Bagian III: Document/View Architecture & Serialization",
+      "description": "Pemisahan data, representasi grafis, dan persistensi berkas biner/XML.",
+      "chapters": [
+        {
+          "id": "bab-7",
+          "title": "Bab 7: SDI (Single Document Interface) vs MDI (Multiple Document Interface)",
+          "category": "Doc/View",
+          "focus": "CDocTemplate, CSingleDocTemplate vs CMultiDocTemplate, CMDIFrameWnd, CMDIChildWnd."
+        },
+        {
+          "id": "bab-8",
+          "title": "Bab 8: CDocument, Dirty Flags & UpdateAllViews/OnUpdate",
+          "category": "Doc/View",
+          "focus": "SetModifiedFlag, UpdateAllViews(pSender, lHint, pHint), manipulasi koleksi dokumen multi-view."
+        },
+        {
+          "id": "bab-9",
+          "title": "Bab 9: CView, CScrollView & Mekanisme OnDraw(CDC*)",
+          "category": "Doc/View",
+          "focus": "Device context wrapping, SetScrollSizes, logical vs device units (DPtoLP), dual-buffering GDI."
+        },
+        {
+          "id": "bab-10",
+          "title": "Bab 10: Serialization & CArchive: Persistensi Biner",
+          "category": "Doc/View",
+          "focus": "Operator << dan >> pada CArchive, schema versioning (IMPLEMENT_SERIAL), CFile streaming."
+        }
+      ]
+    },
+    {
+      "part_id": "part-4",
+      "part_title": "Bagian IV: Dialogs, Controls & Data Exchange (DDX/DDV)",
+      "description": "Formulir interaktif, validasi data otomatis, dan kontrol modern VS2010.",
+      "chapters": [
+        {
+          "id": "bab-11",
+          "title": "Bab 11: Modal vs Modeless Dialogs (CDialogEx)",
+          "category": "Dialog & UI",
+          "focus": "DoModal() return values (IDOK/IDCANCEL), Create() modeless, DestroyWindow, dialog memory management."
+        },
+        {
+          "id": "bab-12",
+          "title": "Bab 12: DoDataExchange (DDX) & Dialog Data Validation (DDV)",
+          "category": "Dialog & UI",
+          "focus": "DDX_Text, DDX_Check, DDX_Control, DDV_MinMaxInt, UpdateData(TRUE) vs UpdateData(FALSE) pitfalls."
+        },
+        {
+          "id": "bab-13",
+          "title": "Bab 13: Standard & Common Controls (CListCtrl, CTreeCtrl, CProgressCtrl)",
+          "category": "Dialog & UI",
+          "focus": "Report view sub-items, image lists (CImageList), custom drawing vs owner-drawn controls."
+        }
+      ]
+    },
+    {
+      "part_id": "part-5",
+      "part_title": "Bagian V: Fitur Lanjutan MFC Visual Studio 2010 & Optimasi",
+      "description": "Komponen Office Ribbon, task dialogs, multithreading aman, dan diagnosis memory leak.",
+      "chapters": [
+        {
+          "id": "bab-14",
+          "title": "Bab 14: Fitur Baru MFC di VS2010: CMFCRibbonBar, Office 2007/2010 Themes & Visual Styles",
+          "category": "Modern MFC 10.0",
+          "focus": "Ribbon Designer VS2010, CMFCToolBar, Dockable Panes (CDockablePane), CWinAppEx."
+        },
+        {
+          "id": "bab-15",
+          "title": "Bab 15: Multithreading dengan AfxBeginThread & Sinkronisasi UI",
+          "category": "Advanced",
+          "focus": "Worker threads vs UI threads, PostMessage (WM_APP) thread safety, CSingleLock, CEvent, CCriticalSection."
+        },
+        {
+          "id": "bab-16",
+          "title": "Bab 16: Debugging MFC, Memory Leak Detection (DEBUG_NEW) & Windows 7 Integration",
+          "category": "Advanced",
+          "focus": "afxDump, ASSERT & VERIFY macros, crtDebugBreak, Windows 7 Taskbar jump lists (CTaskDialog)."
+        }
+      ]
+    }
+  ],
+  "visual_lab_simulators": {
+    "simulator_a": {
+      "title": "Visual Lab A: Interactive MFC Class Hierarchy Explorer",
+      "description": "Diagram pohon turunan kelas interaktif dari CObject ke turunan terdalam dengan zoom, filter, dan inspeksi detail fungsi virtual & pesan.",
+      "features": [
+        "Clickable tree nodes: CObject -> CCmdTarget -> CWinThread -> CWinApp / CWnd -> CDialog / CView / CFrameWnd",
+        "Sidebar inspeksi seketika: Nama kelas, File header (<afxwin.h>), Virtual Methods kunci (misal PreCreateWindow, WindowProc), Macro pendukung (DECLARE_DYNAMIC dll)",
+        "Search filter untuk menemukan kelas instan (misal 'CScrollView')",
+        "Visual badge: 'VS2010 MFC Feature Pack' vs 'Core Classic MFC'"
+      ]
+    },
+    "simulator_b": {
+      "title": "Visual Lab B: Live Message Map & Command Routing Tracer",
+      "description": "Animasi interaktif step-by-step mensimulasikan bagaimana sebuah pesan Windows (seperti ID_FILE_SAVE atau WM_LBUTTONDOWN) dialirkan melalui rantai command routing MFC.",
+      "features": [
+        "Step-by-step play/pause/reset controls (Kecepatan: Slow, Normal, Fast)",
+        "Pilihan skenario: [1] Menu Command ID_FILE_SAVE, [2] Window Message WM_PAINT, [3] Custom Notification BN_CLICKED",
+        "Visualisasi alur: CView -> CDocument -> CFrameWnd -> CWinApp",
+        "Live code block sync: Saat pesan berada di node CView, baris OnCmdMsg() di CView ter-highlight warna emas",
+        "Status log ala Output Window Visual Studio 2010 di panel bawah"
+      ]
+    },
+    "simulator_c": {
+      "title": "Visual Lab C: Visual Studio 2010 MFC Application Wizard Simulator",
+      "description": "Simulasi wizard langkah-demi-langkah otentik menyerupai dialog New Project MFC Application Wizard di Visual Studio 2010.",
+      "features": [
+        "Langkah 1: Application Type (Single Document, Multiple Documents, Dialog-Based, Multiple Top-Level)",
+        "Langkah 2: Compound Document Support (None, Container, Mini-Server, Full-Server)",
+        "Langkah 3: Document Template Strings & File Extension (.mfc / .dat)",
+        "Langkah 4: User Interface Features (Command Bars, Menu Bar/Toolbar, MFC Standard vs Ribbon bar)",
+        "Langkah 5: Advanced Features (Printing & Print Preview, ActiveX Controls, Windows Sockets)",
+        "Langkah 6: Generated Classes Preview (Menampilkan nama kelas yang otomatis di-generate seperti CMainFrame, CMyDoc, CMyView)",
+        "Tombol 'Finish' menghasilkan diagram struktur proyek dan ringkasan kode boilerplate yang siap disalin"
+      ]
+    }
+  },
+  "cheat_sheet_dictionary": {
+    "categories": [
+      "Semua",
+      "Macro & RTTI",
+      "Message Map Macros",
+      "Data Types Win32/MFC",
+      "DDX/DDV Functions",
+      "GDI & Drawing Classes",
+      "Debugging & Diagnostics"
+    ],
+    "sample_entries": [
+      {
+        "name": "DECLARE_MESSAGE_MAP()",
+        "category": "Message Map Macros",
+        "syntax": "DECLARE_MESSAGE_MAP()",
+        "header": "afxwin.h",
+        "description": "Ditempatkan di bagian deklarasi kelas (biasanya di akhir file header .h) untuk mengumumkan bahwa kelas tersebut memiliki message map untuk menangani pesan Windows.",
+        "snippet": "// In MyDialog.h\nclass CMyDialog : public CDialogEx {\n    // ...\n    afx_msg void OnBnClickedOk();\n    DECLARE_MESSAGE_MAP()\n};"
+      },
+      {
+        "name": "ON_COMMAND",
+        "category": "Message Map Macros",
+        "syntax": "ON_COMMAND(id, memberFxn)",
+        "header": "afxmsg_.h",
+        "description": "Memetakan pesan WM_COMMAND dari kontrol menu item, toolbar button, atau accelerator key ke fungsi anggota C++ spesifik.",
+        "snippet": "BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)\n    ON_COMMAND(ID_FILE_NEW, &CMainFrame::OnFileNew)\nEND_MESSAGE_MAP()"
+      },
+      {
+        "name": "UpdateData()",
+        "category": "DDX/DDV Functions",
+        "syntax": "BOOL UpdateData(BOOL bSaveAndValidate = TRUE);",
+        "header": "afxwin.h",
+        "description": "Menginisialisasi data dalam dialog box (FALSE) atau mengambil dan memvalidasi data dari dialog box ke variabel member (TRUE).",
+        "snippet": "void CMyDialog::OnBnClickedSubmit() {\n    if (UpdateData(TRUE)) {\n        // Variabel terisi dan validasi lulus\n        AfxMessageBox(m_strUsername);\n    }\n}"
+      },
+      {
+        "name": "DEBUG_NEW",
+        "category": "Debugging & Diagnostics",
+        "syntax": "#define new DEBUG_NEW",
+        "header": "afx.h",
+        "description": "Mendefinisikan ulang operator new untuk merekam nama file sumber dan nomor baris setiap alokasi memori, memudahkan pelacakan memory leak saat aplikasi keluar.",
+        "snippet": "#ifdef _DEBUG\n#define new DEBUG_NEW\n#undef THIS_FILE\nstatic char THIS_FILE[] = __FILE__;\n#endif"
+      },
+      {
+        "name": "CString",
+        "category": "Data Types Win32/MFC",
+        "syntax": "CStringT<TCHAR, StrTraitMFC<TCHAR>>",
+        "header": "afxstr.h",
+        "description": "Kelas manipulasi string fleksibel dari MFC/ATL yang otomatis menangani buffer alokasi, Unicode (wchar_t) atau ANSI berdasarkan pengaturan compile.",
+        "snippet": "CString strMessage;\nstrMessage.Format(_T(\"Nilai ID: %d, Nama: %s\"), nID, pszName);"
+      }
+    ]
+  },
+  "quiz_engine_spec": {
+    "modes": [
+      {
+        "id": "mode_per_bab",
+        "name": "Latihan Per-Bab",
+        "desc": "Uji pemahaman Anda pada salah satu dari 16 bab spesifik (5-10 soal per bab)"
+      },
+      {
+        "id": "mode_mid_exam",
+        "name": "Ujian Evaluasi Menengah (Bab 1 - 8)",
+        "desc": "15 soal gabungan arsitektur dasar, CObject, Message Map, dan Doc/View"
+      },
+      {
+        "id": "mode_final_cert",
+        "name": "Simulasi Sertifikasi MFC Professional (Bab 1 - 16)",
+        "desc": "25 soal komprehensif acak dengan timer 30 menit dan penilaian grade A/B/C/D"
+      }
+    ],
+    "features": [
+      "Pilihan ganda dengan 4 opsi jawaban",
+      "Immediate feedback mode vs Exam submission mode",
+      "Penjelasan teknis mendalam (Detailed Technical Rationale) menyertakan kutipan dokumen MSDN dan referensi nomor baris konsep",
+      "Skor akhir dengan bar grafik pemahaman per-bagian (Radar/Bar chart)",
+      "Tombol 'Review Jawaban Salah' dan 'Ulangi Ujian'"
+    ]
+  },
+  "settings_and_backup_modal": {
+    "features": [
+      "Export Belajar (.json): Menyimpan bab yang sudah dibaca, bookmark, skor kuis, dan konfigurasi simulator",
+      "Import Belajar (.json): Memulihkan sesi belajar dari file cadangan",
+      "Reset Progres Belajar: Konfirmasi dialog peringatan bertingkat (Danger confirmation)",
+      "Font Size Reader Modifier: [Kecil (14px), Standar MSDN (15px), Nyaman (16px), Besar (18px)]",
+      "Code Syntax Theme: [VS2010 Classic C++ Light, VS2010 Dark IDE, Retro MSDN Monochrome]"
+    ]
+  },
+  "image_urls": [
+    {
+      "category": "hero_background_texture",
+      "description": "Authentic computer code monitor close-up with vintage software engineering aura",
+      "image_url": "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwyfHxjJTIwcGx1cyUyMHBsdXMlMjBwcm9ncmFtbWluZyUyMGNvZGUlMjBzY3JlZW58ZW58MHx8fHwxNzk2MTk5OTg0fDA&ixlib=rb-4.1.0&q=85",
+      "overlay_opacity_light": "bg-slate-900/10",
+      "overlay_opacity_dark": "bg-black/60"
+    },
+    {
+      "category": "curriculum_banner_texture",
+      "description": "Matrix of crisp source code for software architecture section banner",
+      "image_url": "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjd8MHwxfHNlYXJjaHwzfHxjJTIwcGx1cyUyMHBsdXMlMjBwcm9ncmFtbWluZyUyMGNvZGUlMjBzY3JlZW58ZW58MHx8fHwxNzk2MTk5OTg0fDA&ixlib=rb-4.1.0&q=85",
+      "overlay_opacity_light": "bg-white/85",
+      "overlay_opacity_dark": "bg-slate-950/80"
+    }
+  ],
+  "component_hierarchy": {
+    "App": "/app/frontend/src/App.js",
+    "subcomponents": [
+      {
+        "name": "HeaderBar",
+        "path": "/app/frontend/src/components/HeaderBar.js",
+        "role": "Global top bar dengan Logo MSDN VS2010, Search input trigger, Progress pill, View mode switcher, Settings modal trigger, Dark mode toggle"
+      },
+      {
+        "name": "SidebarTreeNav",
+        "path": "/app/frontend/src/components/SidebarTreeNav.js",
+        "role": "Pohon navigasi dokumen 5 Bagian Utama & 16 Bab, status completed checkmark, expand/collapse folder"
+      },
+      {
+        "name": "CurriculumRoadmapView",
+        "path": "/app/frontend/src/components/CurriculumRoadmapView.js",
+        "role": "Beranda interaktif menampilkan timeline visual 5 tahapan belajar, kartu bab 1-16, metrik penyelesaian, dan quick access"
+      },
+      {
+        "name": "DocumentationReaderView",
+        "path": "/app/frontend/src/components/DocumentationReaderView.js",
+        "role": "Panel baca artikel teknis komprehensif: Breadcrumb MSDN, Status badge, Member function table, Code block tab Header/Implementation + copy, Kotak Tip/Warning, Prev/Next chapter navigation"
+      },
+      {
+        "name": "VisualLabExplorer",
+        "path": "/app/frontend/src/components/VisualLabExplorer.js",
+        "role": "Container 3 simulator interaktif (A: Class Hierarchy, B: Message Map Tracer, C: VS2010 Project Wizard)"
+      },
+      {
+        "name": "CheatSheetView",
+        "path": "/app/frontend/src/components/CheatSheetView.js",
+        "role": "Kamus referensi cepat dengan filter kategori (Macros, DDX, GDI, Debugging, Types) dan search instan"
+      },
+      {
+        "name": "QuizEngineView",
+        "path": "/app/frontend/src/components/QuizEngineView.js",
+        "role": "Engine kuis interaktif dengan opsi per-bab atau ujian sertifikasi lengkap, timer, hasil evaluasi, dan pembahasan"
+      },
+      {
+        "name": "GlobalSearchModal",
+        "path": "/app/frontend/src/components/GlobalSearchModal.js",
+        "role": "Modal dialog pencarian instan (Ctrl+K) mencakup 16 bab, API tables, dan cheat sheet"
+      },
+      {
+        "name": "SettingsBackupModal",
+        "path": "/app/frontend/src/components/SettingsBackupModal.js",
+        "role": "Pengaturan ukuran font dokumen, ekspor/impor cadangan belajar format JSON, dan reset progres"
+      }
+    ]
+  },
+  "interactive_elements_test_ids": {
+    "header_global_search_button": "header-global-search-button",
+    "header_theme_toggle_button": "header-theme-toggle-button",
+    "header_settings_button": "header-settings-button",
+    "header_progress_badge": "header-progress-badge",
+    "nav_tab_roadmap": "nav-tab-roadmap",
+    "nav_tab_docs": "nav-tab-docs",
+    "nav_tab_visuallab": "nav-tab-visuallab",
+    "nav_tab_cheatsheet": "nav-tab-cheatsheet",
+    "nav_tab_quiz": "nav-tab-quiz",
+    "sidebar_chapter_link_prefix": "sidebar-chapter-item-",
+    "doc_mark_complete_button": "doc-mark-complete-button",
+    "doc_code_tab_header": "doc-code-tab-header",
+    "doc_code_tab_impl": "doc-code-tab-impl",
+    "doc_code_copy_button": "doc-code-copy-button",
+    "lab_tab_hierarchy": "lab-tab-hierarchy",
+    "lab_tab_tracer": "lab-tab-tracer",
+    "lab_tab_wizard": "lab-tab-wizard",
+    "tracer_play_button": "tracer-play-button",
+    "tracer_reset_button": "tracer-reset-button",
+    "wizard_next_button": "wizard-next-button",
+    "wizard_back_button": "wizard-back-button",
+    "wizard_finish_button": "wizard-finish-button",
+    "cheatsheet_search_input": "cheatsheet-search-input",
+    "cheatsheet_category_filter": "cheatsheet-category-filter",
+    "quiz_submit_button": "quiz-submit-button",
+    "quiz_next_question_button": "quiz-next-question-button",
+    "quiz_restart_button": "quiz-restart-button",
+    "settings_export_button": "settings-export-button",
+    "settings_import_input": "settings-import-input",
+    "settings_reset_progress_button": "settings-reset-progress-button"
+  },
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": {
+    "rules": [
+      "Never center-align the main app layout. Maintain natural left-aligned MSDN document flow with balanced padding (p-6 to p-10).",
+      "Ensure all buttons and inputs have explicit hover, active, and focus-visible states with high contrast.",
+      "Never use pure black #000000; use #181818 or #1E1E1E for dark surfaces and #252526 for dark cards.",
+      "Every code block MUST feature syntax highlighting colors (keywords in blue #0000FF/cyan #569CD6, comments in green #008000/#6A9955, strings in red/brown #A31515/#D69D85).",
+      "All interactive elements MUST possess data-testid attributes according to the interactive_elements_test_ids mapping.",
+      "Do NOT use HTML select or raw file inputs without a styled wrapper; use Shadcn primitives and custom accessible controls.",
+      "The 16 chapters must each feature rich, authoritative technical Indonesian text combined with authentic C++ MFC classes, member tables, and runnable-looking code samples."
+    ]
+  }
+}
