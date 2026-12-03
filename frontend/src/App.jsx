@@ -54,6 +54,13 @@ import {
 
 const PROGRESS_KEY = "mfc-academy-progress";
 const THEME_KEY = "mfc-academy-theme";
+const CURRICULUM_QUIZZES = [
+  ...QUIZZES_PART1,
+  ...QUIZZES_PART2,
+  ...QUIZZES_PART3,
+  ...QUIZZES_PART4,
+  ...QUIZZES_PART5,
+];
 const VIEWS = [
   { id: "docs", label: "Dokumentasi", icon: BookOpen },
   { id: "lab", label: "Visual Lab", icon: Layers3 },
@@ -233,27 +240,7 @@ function Sidebar({ selectedChapter, onSelect, progress, mobileOpen, closeMobile 
 function Block({ block, onNotice, useGlossary = false }) {
   if (block.type === "paragraph") return <p className="article-paragraph">{useGlossary ? <GlossaryText text={block.text} /> : block.text}</p>;
   if (block.type === "list") return <ul className="article-list">{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
-  if (block.type === "table") {
-    return (
-      <div className="table-wrap">
-        {block.caption && <div className="table-caption">{block.caption}</div>}
-        <div className="w-full overflow-x-auto">
-          <table className="w-full border-collapse text-left" aria-label={block.caption || undefined}>
-            <thead>
-              <tr>{block.columns.map((column, index) => <th key={`${index}-${column}`} scope="col">{column}</th>)}</tr>
-            </thead>
-            <tbody>
-              {block.rows.map((row, index) => (
-                <tr key={`${row[0]}-${index}`}>
-                  {row.map((cell, cellIndex) => <td key={`${cellIndex}-${String(cell).slice(0, 12)}`}>{cell}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    );
-  }
+  if (block.type === "table") return <ReferenceTable block={block} />;
   if (block.type === "callout") {
     return (
       <aside className={`callout ${block.variant || "tip"}`}>
@@ -272,10 +259,121 @@ function Block({ block, onNotice, useGlossary = false }) {
       </div>
     );
   }
+  if (block.type === "flow") return <FlowStepper title={block.title} steps={block.steps} useGlossary={useGlossary} />;
+  return null;
+}
+
+function ReferenceTable({ block }) {
+  const [view, setView] = useState("table");
+  const [flippedCards, setFlippedCards] = useState(() => new Set());
+  const isReferenceTable = /referensi/i.test(block.caption || "");
+  const toggleCard = (index) => setFlippedCards((current) => {
+    const updated = new Set(current);
+    if (updated.has(index)) updated.delete(index);
+    else updated.add(index);
+    return updated;
+  });
+  return (
+    <div className="table-wrap">
+      {block.caption && (
+        <div className="table-caption">
+          <span>{block.caption}</span>
+          {isReferenceTable && (
+            <div className="reference-view-toggle" role="group" aria-label="Mode tampilan tabel referensi">
+              <button type="button" className={view === "table" ? "active" : ""} onClick={() => setView("table")}>Tampilan Tabel</button>
+              <button type="button" className={view === "flashcard" ? "active" : ""} onClick={() => setView("flashcard")}>Mode Flashcard</button>
+            </div>
+          )}
+        </div>
+      )}
+      {view === "flashcard" && isReferenceTable ? (
+        <div className="reference-flashcards">
+          {block.rows.map((row, index) => {
+            const flipped = flippedCards.has(index);
+            return (
+              <button
+                type="button"
+                className={`reference-flashcard${flipped ? " is-flipped" : ""}`}
+                key={`${row[0]}-${index}`}
+                onClick={() => toggleCard(index)}
+                aria-pressed={flipped}
+              >
+                <span className="reference-flashcard-inner">
+                  <span className="reference-flashcard-front">
+                    <small>FUNGSI / KELAS</small>
+                    <strong>{row[0]}</strong>
+                    <em>Klik untuk membalik</em>
+                  </span>
+                  <span className="reference-flashcard-back">
+                    <strong>{row[0]}</strong>
+                    {row.slice(1).map((value, cellIndex) => (
+                      <span key={cellIndex}><b>{block.columns[cellIndex + 1] || "Detail"}:</b> {value}</span>
+                    ))}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto">
+          <table className="w-full border-collapse text-left" aria-label={block.caption || undefined}>
+            <thead>
+              <tr>{block.columns.map((column, index) => <th key={`${index}-${column}`} scope="col">{column}</th>)}</tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, index) => (
+                <tr key={`${row[0]}-${index}`}>
+                  {row.map((cell, cellIndex) => <td key={`${cellIndex}-${String(cell).slice(0, 12)}`}>{cell}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const CODE_LINE_GUIDANCE = [
+  [/^\s*#include\b/, ["Include ini memasukkan deklarasi dari header yang dibutuhkan file.", "Jika header atau urutannya keliru, compiler bisa gagal menemukan tipe, macro, atau deklarasi fungsi."]],
+  [/\bDECLARE_MESSAGE_MAP\s*\(/, ["Macro ini mendeklarasikan message map pada definisi kelas.", "Tanpanya, implementasi map di file CPP tidak punya deklarasi kelas yang cocok."]],
+  [/\bBEGIN_MESSAGE_MAP\s*\(/, ["Baris ini membuka daftar pemetaan pesan untuk kelas dan base class tersebut.", "Base class yang tidak sesuai dapat membuat handler warisan tidak diteruskan dengan benar."]],
+  [/\bEND_MESSAGE_MAP\s*\(/, ["Macro ini menutup daftar pemetaan pesan kelas.", "Jika pasangan BEGIN/END salah atau tertukar, pemetaan pesan tidak terbentuk."]],
+  [/\bON_(?:COMMAND|UPDATE_COMMAND_UI|WM_[A-Z0-9_]+|BN_[A-Z0-9_]+|EN_[A-Z0-9_]+|MESSAGE)\s*\(/, ["Entry ini menghubungkan pesan atau command ID dengan handler kelas.", "ID, jenis notifikasi, atau signature handler yang tidak cocok membuat aksi tidak terpanggil."]],
+  [/\bAFX_MANAGE_STATE\s*\(/, ["Macro ini memasang module state MFC yang benar selama fungsi DLL berjalan.", "Tanpanya, pencarian resource Regular DLL dapat memakai state aplikasi pemanggil."]],
+  [/\b(?:SelectObject|SelectStockObject)\s*\(/, ["Object GDI dipilih ke Device Context untuk dipakai saat menggambar.", "Simpan object lama dan pulihkan sebelum object baru dihancurkan, agar tidak meninggalkan handle terpilih atau bocor."]],
+  [/\b(?:DPtoLP|LPtoDP|OnPrepareDC)\s*\(/, ["Baris ini mengonversi atau menyiapkan koordinat logical dan device.", "Konversi yang terlewat dapat membuat input mouse atau gambar bergeser, khususnya pada view yang di-scroll."]],
+  [/\b(?:CPaintDC|CClientDC|CWindowDC)\b/, ["Kelas DC ini menentukan area dan lifecycle konteks gambar yang sedang dipakai.", "Memilih jenis DC yang tidak sesuai, misalnya CPaintDC di luar WM_PAINT, dapat memicu repaint berulang atau hasil gambar yang salah."]],
+  [/\b(?:OnPreparePrinting|OnBeginPrinting|DoPreparePrinting|OnPrint|OnEndPrinting)\s*\(/, ["Method ini berada di lifecycle printing dan dipanggil pada tahap tertentu oleh framework.", "Letakkan setup, gambar per halaman, dan cleanup pada hook yang tepat agar print dan preview konsisten."]],
+  [/\bSetScrollSizes\s*\(/, ["Pemanggilan ini memberi tahu CScrollView ukuran area logis dokumen.", "Ukuran yang salah membuat scroll range terpotong atau ruang kosong berlebih."]],
+  [/\b(?:AfxSocketInit|AfxOleInit)\s*\(/, ["Pemanggilan ini menyiapkan subsistem Windows yang dipakai oleh socket atau OLE.", "Jika inisialisasi gagal atau terlewat, operasi jaringan/OLE berikutnya dapat gagal sebelum bekerja."]],
+  [/\b(?:BeginTrans|CommitTrans|Rollback)\s*\(/, ["Pemanggilan ini mengontrol batas transaksi database.", "Semua jalur gagal setelah BeginTrans perlu membatalkan transaksi, sedangkan Commit hanya dilakukan setelah operasi berhasil."]],
+  [/\b(?:PostMessage|SendMessage)\s*\(/, ["Pesan dikirim ke window tujuan; PostMessage tidak menunggu handler selesai, sedangkan SendMessage menunggu.", "Pastikan HWND masih valid dan payload lintas-thread tetap hidup sampai handler membacanya."]],
+  [/\bAfxBeginThread\s*\(/, ["MFC membuat worker thread atau UI thread sesuai overload dan entry point yang dipilih.", "Jangan mengakses kontrol UI langsung dari worker thread; kirim pesan ke thread pemilik window."]],
+  [/\b(?:UpdateData|DDX_[A-Za-z0-9_]+|DDV_[A-Za-z0-9_]+)\s*\(/, ["Pemanggilan ini memindahkan atau memvalidasi nilai antara kontrol dialog dan member.", "Arah UpdateData yang salah dapat menimpa input pengguna atau membaca state yang belum diperbarui."]],
+  [/\bSerialize\s*\(/, ["Fungsi ini menulis atau membaca state objek lewat CArchive.", "Urutan operasi simpan dan muat harus konsisten, atau format file menjadi salah dibaca."]],
+  [/\b(?:AddNew|Edit|Update|Delete)\s*\(/, ["Pemanggilan ini mengubah state recordset database.", "AddNew dan Edit memerlukan Update agar perubahan dikirim; periksa juga exception dan transaksi."]],
+  [/\b(?:Open|Create|Listen|Accept|Connect|Receive|SendTo|ReceiveFrom)\s*\(/, ["Baris ini menjalankan operasi file, socket, atau resource yang memiliki lifecycle.", "Periksa nilai balik, state sebelumnya, dan pembersihan handle saat gagal maupun berhasil."]],
+  [/\b(?:new|delete)\s+/, ["Baris ini mengalokasikan atau melepas object secara dinamis.", "Pasangkan kepemilikan dengan tepat; jalur keluar tanpa pelepasan dapat meninggalkan memory leak."]],
+  [/\b(?:ASSERT|ASSERT_VALID|TRACE\d?)\s*\(/, ["Macro diagnostik ini membantu menemukan state yang tidak valid saat debug.", "ASSERT biasanya tidak menggantikan pemeriksaan error runtime pada build Release."]],
+  [/\b(?:return\s+(?:TRUE|FALSE|NULL|0)|return\s+[^;]+;)/, ["Nilai balik ini menentukan hasil atau status operasi bagi pemanggil.", "Pastikan setiap jalur mengembalikan nilai yang konsisten dengan kontrak fungsi."]],
+  [/\b(?:virtual|override)\b/, ["Deklarasi ini mengatur override perilaku virtual dari kelas dasar.", "Signature atau constness yang berbeda dapat membuat fungsi baru, bukan override yang dimaksud."]],
+  [/\b(?:CreateCompatibleDC|CreateCompatibleBitmap|BitBlt)\s*\(/, ["Baris ini menyiapkan atau menyalin buffer gambar untuk double buffering.", "Ukuran bitmap, DC sumber/tujuan, dan cleanup harus sesuai agar tidak terjadi flicker atau kebocoran GDI."]],
+];
+
+function getCodeLineGuidance(line) {
+  for (const [pattern, [detail, pitfall]] of CODE_LINE_GUIDANCE) {
+    if (pattern.test(line)) return { detail, pitfall };
+  }
   return null;
 }
 
 function CodeFile({ file, onNotice }) {
+  const [inspectMode, setInspectMode] = useState(false);
+  const lines = file.code.split("\n");
+  const inspectableLines = lines.map((line) => getCodeLineGuidance(line));
+  const [selectedLine, setSelectedLine] = useState(() => inspectableLines.findIndex(Boolean));
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(file.code);
@@ -286,9 +384,390 @@ function CodeFile({ file, onNotice }) {
   };
   return (
     <section className="code-file">
-      <div className="code-file-heading"><span>{file.label}</span><button onClick={copy}><Copy size={14} /> Salin</button></div>
-      <pre><code>{file.code}</code></pre>
+      <div className="code-file-heading">
+        <span>{file.label}</span>
+        <div>
+          <button type="button" className={inspectMode ? "active" : ""} onClick={() => setInspectMode((current) => !current)} aria-pressed={inspectMode}>
+            {inspectMode ? "Tutup Bedah Baris" : "Mode Bedah Baris"}
+          </button>
+          <button type="button" onClick={copy}><Copy size={14} /> Salin</button>
+        </div>
+      </div>
+      {inspectMode ? (
+        <div className="code-inspector">
+          <pre className="inspectable-code" aria-label={`Kode ${file.label}`}>
+            <code>{lines.map((line, index) => {
+              const guidance = inspectableLines[index];
+              return guidance ? (
+                <button
+                  type="button"
+                  className={`inspectable-code-line${selectedLine === index ? " selected" : ""}`}
+                  key={index}
+                  onMouseEnter={() => setSelectedLine(index)}
+                  onFocus={() => setSelectedLine(index)}
+                  onClick={() => setSelectedLine(index)}
+                  aria-label={`Bedah baris ${index + 1}`}
+                >
+                  <span className="code-line-number">{index + 1}</span><span>{line || " "}</span><i aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="plain-code-line" key={index}><span className="code-line-number">{index + 1}</span><span>{line || " "}</span></span>
+              );
+            })}</code>
+          </pre>
+          {selectedLine >= 0 && inspectableLines[selectedLine] && (
+            <aside className="code-inspector-note" aria-live="polite">
+              <strong>Catatan mentor · baris {selectedLine + 1}</strong>
+              <p>{inspectableLines[selectedLine].detail}</p>
+              <p><b>Kalau keliru:</b> {inspectableLines[selectedLine].pitfall}</p>
+            </aside>
+          )}
+          {!inspectableLines.some(Boolean) && <p className="code-inspector-empty">Belum ada pola baris penting yang dikenali di file ini. Kode tetap bisa disalin seperti biasa.</p>}
+        </div>
+      ) : <pre><code>{file.code}</code></pre>}
     </section>
+  );
+}
+
+const PROCESS_FLOWS = {
+  "bab-1-2": {
+    title: "Siklus hidup aplikasi MFC",
+    steps: [
+      ["Entry point Windows", "CRT memulai entry point MFC dan meneruskan kendali ke AfxWinMain."],
+      ["Bootstrap framework", "MFC menyiapkan state thread, objek aplikasi, dan infrastruktur framework."],
+      ["InitInstance()", "CWinApp membuat atau membuka frame, dokumen, dan view yang diperlukan."],
+      ["Run()", "Message loop mengambil pesan, menerjemahkannya, lalu mengirimnya ke target yang tepat."],
+      ["ExitInstance()", "Saat aplikasi selesai, framework menjalankan cleanup dan mengembalikan exit code."],
+    ],
+  },
+  "bab-3-4": {
+    title: "Alur perubahan Document/View",
+    steps: [
+      ["Aksi dari View", "Pengguna memicu perubahan lewat command atau input pada view aktif."],
+      ["Ubah Document", "View meminta document memperbarui data dan menandai dokumen berubah bila perlu."],
+      ["UpdateAllViews()", "Document memberi tahu view lain yang berbagi data."],
+      ["Gambar ulang", "Setiap view membaca state terbaru dan memperbarui tampilannya."],
+    ],
+  },
+  "bab-3-3": {
+    title: "Pembuatan dokumen SDI/MDI dari Document Template",
+    steps: [
+      ["Daftarkan template", "CWinApp mendaftarkan pasangan kelas document, frame, dan view."],
+      ["Buat document", "Framework membuat document baru atau membuka file yang dipilih."],
+      ["Buat frame dan view", "Template membuat frame window dan view yang terhubung ke document."],
+      ["Hubungkan dan tampilkan", "MFC mengikat objek, menginisialisasi window, lalu menampilkan view."],
+    ],
+  },
+  "bab-3-5": {
+    title: "Siklus simpan dan buka dengan CArchive",
+    steps: [
+      ["Pilih arah arsip", "CArchive dibuat untuk menyimpan atau memuat data berdasarkan mode file."],
+      ["Serialize()", "Document membaca atau menulis member melalui operator arsip."],
+      ["Pertahankan urutan", "Urutan field saat menulis harus sama dengan urutan saat membaca."],
+      ["Tutup arsip", "Arsip dan file ditutup dengan benar agar buffer serta handle dilepas."],
+    ],
+  },
+  "bab-4-4": {
+    title: "Command Routing MFC",
+    steps: [
+      ["View aktif", "Command ditawarkan terlebih dahulu ke view yang sedang aktif."],
+      ["Document", "Jika view tidak punya handler, pencarian dapat diteruskan ke document terkait."],
+      ["Frame window", "Frame menerima command yang belum ditangani oleh target sebelumnya."],
+      ["Application", "CWinApp menjadi salah satu target akhir jika jalur kelas dan command mengarah ke sana."],
+    ],
+  },
+  "bab-5-2": {
+    title: "Siklus data dialog DDX/DDV",
+    steps: [
+      ["Kontrol dibuat", "Resource dialog membuat kontrol dan menghubungkannya ke Control ID."],
+      ["DDX ke member", "DoDataExchange menghubungkan nilai kontrol dengan member kelas dialog."],
+      ["Validasi DDV", "Saat membaca input, aturan DDV memeriksa nilai sebelum aplikasi melanjutkan."],
+      ["UpdateData(TRUE)", "Nilai valid dari kontrol dipindahkan ke member aplikasi."],
+    ],
+  },
+  "bab-9-1": {
+    title: "Siklus menggambar pada WM_PAINT",
+    steps: [
+      ["Windows mengirim WM_PAINT", "Pesan muncul saat area window perlu digambar ulang."],
+      ["Buat CPaintDC", "Konstruktor CPaintDC mengelola BeginPaint dan EndPaint untuk siklus paint."],
+      ["Gambar melalui CDC", "Aplikasi mengatur pen, brush, koordinat, lalu menggambar area yang perlu diperbarui."],
+      ["Selesaikan paint", "Destruktor CPaintDC mengakhiri paint dan memvalidasi update region."],
+    ],
+  },
+  "bab-9-2": {
+    title: "Lifecycle GDI drawing object",
+    steps: [
+      ["Buat object GDI", "Buat CPen, CBrush, atau font sebelum menggambar."],
+      ["Pilih ke CDC", "SelectObject memasangkan object baru ke device context."],
+      ["Gambar", "CDC memakai atribut object terpilih untuk membuat garis, isi, atau teks."],
+      ["Pulihkan object lama", "Pilih kembali handle lama sebelum object baru dilepas."],
+    ],
+  },
+  "bab-9-4": {
+    title: "Double buffering untuk mengurangi flicker",
+    steps: [
+      ["Siapkan memory DC", "Buat compatible memory DC untuk menggambar di luar layar."],
+      ["Siapkan bitmap", "Pilih bitmap compatible dengan ukuran area client ke memory DC."],
+      ["Gambar satu frame", "Isi background dan gambar semua object pada back buffer."],
+      ["Salin ke layar", "BitBlt menyalin frame lengkap ke screen DC dalam satu operasi."],
+      ["Pulihkan dan bersihkan", "Kembalikan object GDI lama sebelum bitmap dan DC dilepas."],
+    ],
+  },
+  "bab-10-1": {
+    title: "Konversi klik mouse pada CScrollView",
+    steps: [
+      ["Terima titik device", "Handler mouse menerima posisi relatif ke area client yang tampak."],
+      ["Siapkan CDC", "Panggil OnPrepareDC agar mapping mode dan posisi scroll view diterapkan."],
+      ["Konversi DP ke LP", "DPtoLP mengubah titik layar ke koordinat logis dokumen."],
+      ["Gunakan koordinat dokumen", "Hit testing dan perubahan data kini memakai lokasi yang benar meski sudah di-scroll."],
+    ],
+  },
+  "bab-10-3": {
+    title: "Siklus pencetakan MFC",
+    steps: [
+      ["OnPreparePrinting()", "Aplikasi menyiapkan dialog print dan jumlah halaman yang akan dicetak."],
+      ["OnBeginPrinting()", "Siapkan resource atau state khusus yang dipakai sepanjang pekerjaan print."],
+      ["OnPrepareDC() per halaman", "MFC menyiapkan DC dan nomor halaman sebelum konten digambar."],
+      ["OnPrint()", "View menggambar isi halaman pada device context printer atau preview."],
+      ["OnEndPrinting()", "Bersihkan resource print setelah seluruh halaman selesai."],
+    ],
+  },
+  "bab-13-1": {
+    title: "Komunikasi aman Worker Thread ke UI",
+    steps: [
+      ["Worker memproses data", "Thread latar mengerjakan komputasi tanpa menyentuh kontrol window."],
+      ["PostMessage()", "Worker mengirim nilai atau notifikasi ke HWND yang dimiliki UI thread."],
+      ["ON_MESSAGE handler", "Message loop UI menerima pesan dan menjalankan handler di thread yang benar."],
+      ["Perbarui kontrol", "Handler UI mengubah progress control dengan aman."],
+    ],
+  },
+  "bab-13-3": {
+    title: "Penghentian worker thread yang bersih",
+    steps: [
+      ["Minta berhenti", "Thread UI memberi sinyal stop melalui CEvent."],
+      ["Worker memeriksa sinyal", "Worker memeriksa event secara berkala dan menghentikan pekerjaan dengan tertib."],
+      ["Tunggu thread selesai", "Pemilik menunggu handle thread sebelum membersihkan data bersama."],
+      ["Lepas resource", "Setelah thread selesai, event, context, dan object terkait aman dilepas."],
+    ],
+  },
+  "bab-12-1": {
+    title: "Lifecycle operasi file MFC",
+    steps: [
+      ["Tentukan mode", "Pilih modeCreate, modeRead, modeWrite, serta aturan share yang diperlukan."],
+      ["Buka file", "CFile::Open mengikat objek MFC ke handle file Windows."],
+      ["Baca atau tulis", "Read dan Write memindahkan byte; CStdioFile menyediakan operasi teks yang lebih nyaman."],
+      ["Tangani kegagalan", "Tangkap CFileException dan ambil tindakan tanpa membiarkan handle terbuka."],
+      ["Tutup file", "Tutup file setelah operasi selesai atau gunakan lifecycle objek dengan benar."],
+    ],
+  },
+  "bab-14-1": {
+    title: "State machine koneksi TCP asynchronous",
+    steps: [
+      ["Create()", "Socket menyiapkan endpoint lokal dan daftar event yang diamati."],
+      ["Listen()", "Socket server mulai menerima permintaan koneksi masuk."],
+      ["OnAccept() / Accept()", "Server menerima koneksi dan membuat socket untuk peer baru."],
+      ["OnReceive()", "Callback memberi tahu aplikasi bahwa data tersedia untuk dibaca."],
+      ["Close()", "Kedua sisi menutup socket dan melepaskan resource koneksi."],
+    ],
+  },
+  "bab-14-4": {
+    title: "Siklus koneksi database ODBC",
+    steps: [
+      ["Pilih DSN atau connection string", "Tentukan driver serta endpoint yang dipakai aplikasi."],
+      ["OpenEx()", "CDatabase membuka koneksi dan melaporkan kegagalan driver."],
+      ["Jalankan query", "Buat CRecordset atau jalankan SQL pada koneksi yang aktif."],
+      ["Tutup recordset", "Selesaikan pembacaan dan tutup rowset yang tidak lagi dipakai."],
+      ["Tutup koneksi", "Tutup CDatabase setelah semua operasi dan transaksi selesai."],
+    ],
+  },
+  "bab-14-2": {
+    title: "Alur request/response TCP dengan CArchive",
+    steps: [
+      ["Connect()", "Client membuka koneksi ke server yang sedang listen."],
+      ["Bungkus stream", "CSocketFile menghubungkan socket dengan aliran file."],
+      ["Serialisasi request", "CArchive menyusun data sesuai kontrak protokol aplikasi."],
+      ["Baca dan balas", "Server membaca request lengkap, memprosesnya, lalu mengirim response."],
+      ["Tutup berurutan", "Archive dan CSocketFile ditutup sebelum socket ditutup."],
+    ],
+  },
+  "bab-14-5": {
+    title: "Siklus perubahan recordset",
+    steps: [
+      ["Pilih operasi", "Gunakan AddNew untuk baris baru atau Edit untuk mengubah baris yang sedang dipilih."],
+      ["Isi field", "RFX menghubungkan kolom hasil query dengan member kelas recordset."],
+      ["Update()", "Panggil Update untuk mengirim perubahan ke driver/database."],
+      ["Periksa hasil", "Tangani exception atau hasil operasi sebelum melanjutkan transaksi."],
+    ],
+  },
+  "bab-14-6": {
+    title: "Batas transaksi database",
+    steps: [
+      ["BeginTrans()", "Mulai satu unit perubahan database."],
+      ["Jalankan operasi", "Jalankan seluruh query yang termasuk dalam unit kerja."],
+      ["Evaluasi hasil", "Periksa return value, exception, dan kondisi setiap operasi."],
+      ["Commit atau Rollback", "Sahkan semua perubahan yang berhasil atau batalkan transaksi saat terjadi kegagalan."],
+    ],
+  },
+  "bab-15-1": {
+    title: "Memilih jenis MFC DLL",
+    steps: [
+      ["Periksa jenis API", "Tentukan apakah modul mengekspor fungsi biasa atau kelas MFC lengkap."],
+      ["Pilih Regular DLL", "Gunakan Regular DLL untuk API fungsi yang dapat dipanggil dari aplikasi umum."],
+      ["Pilih Extension DLL", "Gunakan Extension DLL bila consumer MFC perlu berbagi kelas dan runtime MFC."],
+      ["Cocokkan konfigurasi", "Pastikan linking, macro, dan runtime consumer sesuai dengan tipe DLL."],
+    ],
+  },
+  "bab-15-2": {
+    title: "Pencarian resource di Regular DLL",
+    steps: [
+      ["Aplikasi memanggil export", "Kontrol masuk dari EXE ke fungsi ekspor milik DLL."],
+      ["Pasang module state DLL", "AFX_MANAGE_STATE mengalihkan konteks MFC ke modul yang sedang berjalan."],
+      ["Cari resource", "MFC mencari dialog, string, atau resource lain pada instance modul yang tepat."],
+      ["Pulihkan state", "Saat scope fungsi berakhir, state pemanggil dipulihkan secara otomatis."],
+    ],
+  },
+  "bab-16-1": {
+    title: "Siklus reference counting COM",
+    steps: [
+      ["Minta interface", "Klien meminta interface dengan QueryInterface dan IID yang sesuai."],
+      ["Tambah reference", "AddRef menambah jumlah pemilik yang menjaga objek tetap hidup."],
+      ["Gunakan interface", "Klien memanggil method melalui pointer interface yang didapat."],
+      ["Lepas reference", "Release mengurangi hitungan; objek boleh dihancurkan saat tidak ada reference tersisa."],
+    ],
+  },
+  "bab-16-2": {
+    title: "Alur event ActiveX ke handler MFC",
+    steps: [
+      ["Control memicu event", "ActiveX control mengumumkan perubahan melalui COM connection point."],
+      ["Event sink menerima", "Event sink yang terhubung menerima DISPID dan parameter event."],
+      ["ON_EVENT memilih handler", "Event map MFC mencocokkan event dengan member handler yang sesuai."],
+      ["Aplikasi merespons", "Handler memperbarui state atau UI, lalu melepaskan resource COM sementara."],
+    ],
+  },
+  "bab-16-3": {
+    title: "Alur menemukan memory leak di Debug build",
+    steps: [
+      ["Ambil snapshot awal", "CMemoryState::Checkpoint merekam alokasi sebelum pekerjaan diuji."],
+      ["Jalankan pekerjaan", "Lakukan operasi yang dicurigai sambil memastikan siklus normalnya selesai."],
+      ["Bandingkan snapshot", "Difference menunjukkan apakah masih ada object yang tertinggal."],
+      ["Temukan alokasi", "DumpAllObjectsSince dan output CRT membantu mengidentifikasi nomor alokasi."],
+      ["Pasang breakpoint", "_CrtSetBreakAlloc menghentikan debugger saat nomor alokasi itu dibuat ulang."],
+    ],
+  },
+};
+
+function FlowStepper({ title, steps, useGlossary = false }) {
+  const [activeStep, setActiveStep] = useState(0);
+  const step = steps[activeStep];
+  return (
+    <section className="flow-stepper" aria-label={title}>
+      <div className="flow-stepper-heading"><span>ALUR INTERAKTIF</span><strong>{title}</strong></div>
+      <div className="flow-stepper-track" role="list" aria-label="Pilih tahap alur">
+        {steps.map(([label], index) => (
+          <div className="flow-step-item" key={label} role="listitem">
+            <button
+              type="button"
+              className={`flow-step-node${index === activeStep ? " active" : ""}${index < activeStep ? " complete" : ""}`}
+              onClick={() => setActiveStep(index)}
+              aria-current={index === activeStep ? "step" : undefined}
+            >
+              <span>{index < activeStep ? "✓" : index + 1}</span><small>{label}</small>
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className="flow-step-detail" key={activeStep}>
+        <span>TAHAP {String(activeStep + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}</span>
+        <h3>{step[0]}</h3>
+        <p>{useGlossary ? <GlossaryText text={step[1]} /> : step[1]}</p>
+      </div>
+      <div className="flow-stepper-controls">
+        <button type="button" onClick={() => setActiveStep((current) => Math.max(0, current - 1))} disabled={activeStep === 0}>Langkah sebelumnya</button>
+        <button type="button" onClick={() => setActiveStep((current) => Math.min(steps.length - 1, current + 1))} disabled={activeStep === steps.length - 1}>Langkah Berikutnya</button>
+      </div>
+    </section>
+  );
+}
+
+const CHECKPOINT_FALLBACKS = {
+  "bab-11-1": {
+    id: "inline-bab-11-1",
+    prompt: "Kenapa CBitmap untuk memory DC biasanya dibuat compatible dengan DC tujuan?",
+    options: [
+      "Agar format dan karakteristik bitmap cocok saat hasilnya disalin ke device tujuan.",
+      "Agar bitmap otomatis mengelola message loop window.",
+      "Agar Windows tidak perlu membuat handle GDI untuk bitmap.",
+    ],
+    answer: 0,
+    feedback: [
+      "Benar. CreateCompatibleBitmap membantu menyesuaikan bitmap dengan format DC yang akan menerima hasil gambar.",
+      "Bitmap tidak mengelola message loop. Message loop adalah bagian dari lifecycle thread UI.",
+      "Bitmap GDI tetap memakai resource handle yang perlu dikelola dengan benar.",
+    ],
+  },
+  "bab-11-2": {
+    id: "inline-bab-11-2",
+    prompt: "Apa inti teknik double buffering untuk mengurangi flicker?",
+    options: [
+      "Menggambar langsung ke window dua kali agar Windows memilih hasil terbaik.",
+      "Menggambar satu frame di memory DC, lalu menyalinnya ke screen DC dengan BitBlt.",
+      "Memanggil Invalidate() pada setiap pixel gambar.",
+    ],
+    answer: 1,
+    feedback: [
+      "Menggambar langsung berulang ke layar justru dapat memperlihatkan proses penghapusan dan gambar ulang.",
+      "Benar. Frame digambar di back buffer terlebih dahulu, lalu ditampilkan sekaligus dengan BitBlt.",
+      "Invalidate menandai area untuk repaint; bukan mekanisme buffering per pixel.",
+    ],
+  },
+  "bab-11-3": {
+    id: "inline-bab-11-3",
+    prompt: "Di mana sebaiknya lifecycle GDI+ startup dan shutdown dikelola?",
+    options: [
+      "GdiplusStartup saat inisialisasi aplikasi dan GdiplusShutdown saat aplikasi selesai.",
+      "Panggil GdiplusStartup dan GdiplusShutdown di setiap OnPaint.",
+      "Jalankan GdiplusShutdown sebelum membuat objek Graphics pertama.",
+    ],
+    answer: 0,
+    feedback: [
+      "Benar. Kelola token GDI+ sepanjang lifecycle aplikasi, bukan pada setiap repaint.",
+      "Startup dan shutdown setiap paint boros dan dapat mengganggu lifecycle object GDI+.",
+      "GDI+ harus sudah diinisialisasi sebelum membuat dan memakai object Graphics.",
+    ],
+  },
+};
+
+function QuickCheckpoint({ chapterId, sectionId, sectionIndex }) {
+  const chapterQuestions = CURRICULUM_QUIZZES.filter((question) => question.chapterId === chapterId);
+  const question = chapterQuestions.length
+    ? chapterQuestions[sectionIndex % chapterQuestions.length]
+    : CHECKPOINT_FALLBACKS[sectionId];
+  const [selected, setSelected] = useState(null);
+  if (!question) return null;
+  return (
+    <aside className="quick-checkpoint" aria-labelledby={`${sectionId}-checkpoint`}>
+      <div className="quick-checkpoint-heading">
+        <span>CEK PEMAHAMAN CEPAT · 1 MENIT</span>
+        {selected !== null && <b className={selected === question.answer ? "correct" : "incorrect"}>{selected === question.answer ? "Tepat!" : "Belum tepat"}</b>}
+      </div>
+      <h3 id={`${sectionId}-checkpoint`}>{question.prompt}</h3>
+      {question.code && <pre className="checkpoint-code"><code>{question.code}</code></pre>}
+      <div className="checkpoint-options">
+        {question.options.map((option, index) => (
+          <button
+            type="button"
+            className={`checkpoint-option${selected === index ? (index === question.answer ? " correct" : " incorrect") : ""}`}
+            key={`${question.id}-${index}`}
+            onClick={() => setSelected(index)}
+            aria-pressed={selected === index}
+          >
+            <span>{String.fromCharCode(65 + index)}</span>{option}
+          </button>
+        ))}
+      </div>
+      {selected !== null && <p className={`checkpoint-feedback${selected === question.answer ? " correct" : " incorrect"}`} role="status">{question.feedback[selected]}</p>}
+      {selected !== null && <button type="button" className="checkpoint-retry" onClick={() => setSelected(null)}>Coba jawab lagi</button>}
+    </aside>
   );
 }
 
@@ -312,11 +791,13 @@ function Documentation({ chapterId, onSelectChapter, progress, markComplete, onN
         </button>
       </div>
       <div className="article-rule" />
-      {chapter.subChapters.map((section) => (
+      {chapter.subChapters.map((section, sectionIndex) => (
         <section className="article-section" key={section.id}>
           <h2>{section.title}</h2>
           <ChapterTLDR sectionId={section.id} />
           {section.blocks.map((block, index) => <Block key={`${section.id}-${index}`} block={block} onNotice={onNotice} useGlossary />)}
+          {PROCESS_FLOWS[section.id] && <FlowStepper {...PROCESS_FLOWS[section.id]} useGlossary />}
+          <QuickCheckpoint chapterId={chapter.id} sectionId={section.id} sectionIndex={sectionIndex} />
         </section>
       ))}
       <div className="chapter-navigation">
@@ -1187,13 +1668,7 @@ function Glossary() {
 }
 
 function QuizLab() {
-  const allQuestions = useMemo(() => [
-    ...QUIZZES_PART1,
-    ...QUIZZES_PART2,
-    ...QUIZZES_PART3,
-    ...QUIZZES_PART4,
-    ...QUIZZES_PART5,
-  ], []);
+  const allQuestions = CURRICULUM_QUIZZES;
   const quizChapters = [...new Set(allQuestions.map((item) => Number(item.chapterId.replace("bab-", ""))))];
   const [chapterFilter, setChapterFilter] = useState("all");
   const [exam, setExam] = useState(false);
