@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/App.css";
 import {
   ArrowLeft,
@@ -33,6 +33,12 @@ import { ALL_CHAPTER_CONTENT } from "@/data/contentResolver";
 import { CLASS_HIERARCHY_NODES, getAncestryChain } from "@/data/classHierarchy";
 import { CHEAT_SHEET_CATEGORIES, CHEAT_SHEET_ENTRIES } from "@/data/cheatSheet";
 import glossaryTerms from "@/data/glossaryTerms";
+import {
+  buildSearchIndex,
+  SEARCH_FILTERS,
+  SEARCH_TYPE_LABELS,
+  searchContent,
+} from "@/data/searchIndex";
 import GlossaryText from "@/components/GlossaryText";
 import { WIZARD_STEPS, GENERATED_FILES_EXPLANATION } from "@/data/wizardSteps";
 import { TRACER_SCENARIOS } from "@/data/messageMapScenarios";
@@ -61,6 +67,14 @@ const CURRICULUM_QUIZZES = [
   ...QUIZZES_PART4,
   ...QUIZZES_PART5,
 ];
+const SEARCH_INDEX = buildSearchIndex({
+  chapters: ALL_CHAPTER_CONTENT,
+  glossaryTerms,
+  cheatSheetEntries: CHEAT_SHEET_ENTRIES,
+  quizzes: CURRICULUM_QUIZZES,
+});
+const SEARCH_PREVIEW_SIZE = 7;
+const SEARCH_RESULTS_PAGE_SIZE = 20;
 const VIEWS = [
   { id: "docs", label: "Dokumentasi", icon: BookOpen },
   { id: "lab", label: "Visual Lab", icon: Layers3 },
@@ -96,15 +110,85 @@ function readProgress() {
   }
 }
 
-function Header({ view, setView, theme, toggleTheme, onSettings, searchRef, search, setSearch }) {
+function highlightSearchText(text, query) {
+  const tokens = query.trim().split(/\s+/).filter(Boolean).map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!tokens.length) return text;
+  const matcher = new RegExp(`(${tokens.join("|")})`, "gi");
+  return String(text).split(matcher).map((part, index) =>
+    tokens.some((token) => new RegExp(`^${token}$`, "i").test(part))
+      ? <mark key={`${part}-${index}`}>{part}</mark>
+      : part,
+  );
+}
+
+function getSearchSnippet(result, query) {
+  const source = `${result.content || ""} ${result.subtitle || ""}`.replace(/\s+/g, " ").trim();
+  if (!source) return "";
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const normalizedSource = source.toLocaleLowerCase();
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  const matchIndex = tokens.map((token) => normalizedSource.indexOf(token)).filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? 0;
+  const start = Math.max(0, matchIndex - 55);
+  const end = Math.min(source.length, start + 165);
+  return `${start ? "…" : ""}${source.slice(start, end)}${end < source.length ? "…" : ""}`;
+}
+
+function SearchResultButton({ result, query, active = false, onClick, id }) {
+  const Icon = result.type === "material" ? BookOpen
+    : result.type === "glossary" ? BookMarked
+      : result.type === "cheatsheet" ? FileText
+        : CircleHelp;
+  return (
+    <button
+      type="button"
+      id={id}
+      className={`search-result-item${active ? " active" : ""}`}
+      onClick={onClick}
+      role="option"
+      aria-selected={active}
+    >
+      <Icon size={16} aria-hidden="true" />
+      <span className="search-result-copy">
+        <span className="search-result-meta"><b>{SEARCH_TYPE_LABELS[result.type]}</b><small>{result.breadcrumb}</small></span>
+        <strong>{highlightSearchText(result.title, query)}</strong>
+        {result.subtitle && result.type !== "material" && <small className="search-result-subtitle">{result.subtitle}</small>}
+        <small className="search-result-snippet">{highlightSearchText(getSearchSnippet(result, query), query)}</small>
+      </span>
+    </button>
+  );
+}
+
+function Header({
+  view,
+  setView,
+  theme,
+  toggleTheme,
+  onSettings,
+  searchRef,
+  search,
+  setSearch,
+  searchCategory,
+  setSearchCategory,
+  onSelectSearchResult,
+}) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const results = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return [];
-    return ALL_CHAPTER_CONTENT.filter((chapter) => chapter.status === "ready" &&
-      JSON.stringify(chapter).toLowerCase().includes(term),
-    ).slice(0, 5);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [activeResult, setActiveResult] = useState(0);
+  const searchContainerRef = useRef(null);
+  const { results, total, counts } = useMemo(
+    () => searchContent(SEARCH_INDEX, debouncedSearch, { category: searchCategory, limit: SEARCH_PREVIEW_SIZE }),
+    [debouncedSearch, searchCategory],
+  );
+  const activeResultIndex = Math.min(activeResult, results.length - 1);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 100);
+    return () => window.clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    setActiveResult(0);
+  }, [debouncedSearch, searchCategory]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -113,11 +197,46 @@ function Header({ view, setView, theme, toggleTheme, onSettings, searchRef, sear
         setSearchOpen(true);
         searchRef.current?.focus();
       }
-      if (event.key === "Escape") setSearchOpen(false);
+      if (event.key === "Escape" && searchOpen) setSearchOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchRef]);
+  }, [searchOpen, searchRef]);
+
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      if (!searchContainerRef.current?.contains(event.target)) setSearchOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
+  const openResult = (result) => {
+    onSelectSearchResult(result);
+    setSearchOpen(false);
+  };
+  const openSearchPage = () => {
+    setSearchOpen(false);
+    setView("search");
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "ArrowDown" && results.length) {
+      event.preventDefault();
+      setActiveResult((current) => (current + 1) % results.length);
+    } else if (event.key === "ArrowUp" && results.length) {
+      event.preventDefault();
+      setActiveResult((current) => (current - 1 + results.length) % results.length);
+    } else if (event.key === "Enter" && search.trim()) {
+      event.preventDefault();
+      if (results[activeResult]) openResult(results[activeResult]);
+      else {
+        openSearchPage();
+      }
+    } else if (event.key === "Escape") {
+      setSearchOpen(false);
+    }
+  };
 
   return (
     <header className="topbar">
@@ -128,32 +247,57 @@ function Header({ view, setView, theme, toggleTheme, onSettings, searchRef, sear
           <small>Visual Studio 2010 · MSDN Reference</small>
         </span>
       </button>
-      <div className={`global-search ${searchOpen ? "is-open" : ""}`}>
+      <div className={`global-search ${searchOpen ? "is-open" : ""}`} ref={searchContainerRef}>
         <Search size={17} aria-hidden="true" />
         <input
           ref={searchRef}
           value={search}
           onFocus={() => setSearchOpen(true)}
+          onKeyDown={handleSearchKeyDown}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Cari materi, kelas, macro..."
           aria-label="Pencarian global"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={searchOpen && Boolean(search)}
+          aria-controls="global-search-results"
+          aria-activedescendant={searchOpen && search && activeResultIndex >= 0 ? `global-search-option-${activeResultIndex}` : undefined}
         />
+        {search && <button type="button" className="search-clear" onMouseDown={(event) => event.preventDefault()} onClick={() => { setSearch(""); searchRef.current?.focus(); }} aria-label="Hapus kata pencarian"><X size={14} /></button>}
         <kbd>Ctrl K</kbd>
         {searchOpen && search && (
-          <div className="search-results">
-            {results.length ? results.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  setView("docs", item.id);
-                  setSearchOpen(false);
-                  setSearch("");
-                }}
-              >
-                <BookOpen size={15} />
-                <span><strong>{item.title}</strong><small>{item.summary}</small></span>
+          <div className="search-results" role="dialog" aria-label="Pencarian global">
+            <div className="search-category-filters" role="group" aria-label="Filter kategori pencarian">
+              {SEARCH_FILTERS.map((filter) => (
+                <button
+                  type="button"
+                  key={filter.id}
+                  className={searchCategory === filter.id ? "active" : ""}
+                  onClick={() => setSearchCategory(filter.id)}
+                >
+                  {filter.label}
+                  {filter.id !== "all" && <span>{counts[filter.id] || 0}</span>}
+                </button>
+              ))}
+            </div>
+            <div className="search-result-list" id="global-search-results" role="listbox" aria-label="Hasil pencarian">
+              {results.length ? results.map((item, index) => (
+                <SearchResultButton
+                  key={item.id}
+                  id={`global-search-option-${index}`}
+                  result={item}
+                  query={debouncedSearch}
+                  active={index === activeResultIndex}
+                  onClick={() => openResult(item)}
+                />
+              )) : <p className="empty-search">{debouncedSearch === search ? `Tidak ada hasil untuk “${search}”.` : "Mencari..."}</p>}
+            </div>
+            {total > SEARCH_PREVIEW_SIZE && (
+              <button type="button" className="search-see-all" onClick={openSearchPage}>
+                Lihat semua {total} hasil <ArrowRight size={14} />
               </button>
-            )) : <p className="empty-search">Tidak ada materi yang cocok dengan “{search}”.</p>}
+            )}
+            <div className="search-keyboard-hint"><kbd>↑</kbd><kbd>↓</kbd> pilih <kbd>Enter</kbd> buka <kbd>Esc</kbd> tutup</div>
           </div>
         )}
       </div>
@@ -177,6 +321,63 @@ function Header({ view, setView, theme, toggleTheme, onSettings, searchRef, sear
         ))}
       </nav>
     </header>
+  );
+}
+
+function SearchResultsPage({ query, onQueryChange, category, setCategory, onSelectResult, onBack }) {
+  const [page, setPage] = useState(1);
+  const { results, total, counts } = useMemo(
+    () => searchContent(SEARCH_INDEX, query, { category }),
+    [query, category],
+  );
+  const pageCount = Math.ceil(results.length / SEARCH_RESULTS_PAGE_SIZE);
+  const currentPage = Math.min(page, pageCount || 1);
+  const visibleResults = results.slice(
+    (currentPage - 1) * SEARCH_RESULTS_PAGE_SIZE,
+    currentPage * SEARCH_RESULTS_PAGE_SIZE,
+  );
+
+  useEffect(() => setPage(1), [query, category]);
+
+  return (
+    <main className="reader wide-reader search-page">
+      <div className="breadcrumb">MFC ACADEMY <ChevronRight size={13} /> HASIL PENCARIAN</div>
+      <div className="chapter-kicker">PENCARIAN GLOBAL</div>
+      <div className="search-page-heading">
+        <div><h1>Hasil pencarian</h1><p className="chapter-summary">Cari di materi, kamus istilah, cheat sheet, dan soal kuis.</p></div>
+        <button type="button" className="secondary-button" onClick={onBack}><ArrowLeft size={15} /> Kembali</button>
+      </div>
+      <label className="search-page-input">
+        <Search size={17} aria-hidden="true" />
+        <input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Masukkan istilah, fungsi, pesan, atau topik..." autoFocus />
+        {query && <button type="button" onClick={() => onQueryChange("")} aria-label="Hapus kata pencarian"><X size={15} /></button>}
+      </label>
+      <div className="search-page-filters" role="group" aria-label="Filter hasil berdasarkan kategori">
+        {SEARCH_FILTERS.map((filter) => (
+          <button type="button" key={filter.id} className={category === filter.id ? "active" : ""} onClick={() => setCategory(filter.id)}>
+            {filter.label}<span>{filter.id === "all" ? Object.values(counts).reduce((sum, value) => sum + value, 0) : counts[filter.id] || 0}</span>
+          </button>
+        ))}
+      </div>
+      <div className="search-page-summary">
+        <span>{total} hasil{query ? <> untuk <strong>“{query}”</strong></> : ""}</span>
+        {pageCount > 1 && <span>Halaman {currentPage} dari {pageCount}</span>}
+      </div>
+      {visibleResults.length ? (
+        <div className="search-page-results" role="listbox" aria-label="Semua hasil pencarian">
+          {visibleResults.map((result) => <SearchResultButton key={result.id} result={result} query={query} onClick={() => onSelectResult(result)} />)}
+        </div>
+      ) : (
+        <div className="empty-state">{query ? `Tidak ada hasil untuk “${query}”. Coba nama kelas, macro, atau istilah lain.` : "Masukkan kata kunci untuk mulai mencari."}</div>
+      )}
+      {pageCount > 1 && (
+        <nav className="search-pagination" aria-label="Halaman hasil pencarian">
+          <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage === 1}><ArrowLeft size={14} /> Sebelumnya</button>
+          <span>{currentPage} / {pageCount}</span>
+          <button type="button" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={currentPage === pageCount}>Berikutnya <ArrowRight size={14} /></button>
+        </nav>
+      )}
+    </main>
   );
 }
 
@@ -771,8 +972,16 @@ function QuickCheckpoint({ chapterId, sectionId, sectionIndex }) {
   );
 }
 
-function Documentation({ chapterId, onSelectChapter, progress, markComplete, onNotice }) {
+function Documentation({ chapterId, onSelectChapter, progress, markComplete, onNotice, targetSectionId, onTargetConsumed }) {
   const chapter = ALL_CHAPTER_CONTENT.find((item) => item.id === chapterId);
+  useEffect(() => {
+    if (!targetSectionId) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(targetSectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      onTargetConsumed();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [chapterId, targetSectionId, onTargetConsumed]);
   if (!chapter) return <Roadmap onSelectChapter={onSelectChapter} progress={progress} />;
   const currentIndex = ALL_CHAPTERS_META.findIndex((item) => item.id === chapter.id);
   const previous = ALL_CHAPTERS_META[currentIndex - 1];
@@ -792,7 +1001,7 @@ function Documentation({ chapterId, onSelectChapter, progress, markComplete, onN
       </div>
       <div className="article-rule" />
       {chapter.subChapters.map((section, sectionIndex) => (
-        <section className="article-section" key={section.id}>
+        <section className="article-section" id={section.id} key={section.id}>
           <h2>{section.title}</h2>
           <ChapterTLDR sectionId={section.id} />
           {section.blocks.map((block, index) => <Block key={`${section.id}-${index}`} block={block} onNotice={onNotice} useGlossary />)}
@@ -1580,9 +1789,14 @@ function VisualLab({ onNotice }) {
   </main>;
 }
 
-function CheatSheet() {
+function CheatSheet({ initialQuery = "", onInitialQueryConsumed = () => {} }) {
   const [category, setCategory] = useState("Semua");
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!initialQuery) return;
+    setQuery(initialQuery);
+    onInitialQueryConsumed();
+  }, [initialQuery, onInitialQueryConsumed]);
   const entries = CHEAT_SHEET_ENTRIES.filter((entry) => (category === "Semua" || entry.category === category) && `${entry.name} ${entry.description} ${entry.syntax}`.toLowerCase().includes(query.toLowerCase()));
   return <main className="reader wide-reader">
     <div className="breadcrumb">MFC ACADEMY <ChevronRight size={13} /> REFERENSI CEPAT</div>
@@ -1628,9 +1842,15 @@ function GlossaryPagination({ currentPage, pageCount, onPageChange }) {
   );
 }
 
-function Glossary() {
-  const [query, setQuery] = useState("");
+function Glossary({ initialQuery = "", onInitialQueryConsumed = () => {} }) {
+  const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (!initialQuery) return;
+    setQuery(initialQuery);
+    setPage(1);
+    onInitialQueryConsumed();
+  }, [initialQuery, onInitialQueryConsumed]);
   const normalizedQuery = query.toLocaleLowerCase();
   const terms = glossaryTerms.filter((entry) =>
     `${entry.term} ${entry.shortDesc} ${entry.analogy}`.toLocaleLowerCase().includes(normalizedQuery),
@@ -1667,7 +1887,7 @@ function Glossary() {
   );
 }
 
-function QuizLab() {
+function QuizLab({ initialQuestionId = "", onInitialQuestionConsumed = () => {} }) {
   const allQuestions = CURRICULUM_QUIZZES;
   const quizChapters = [...new Set(allQuestions.map((item) => Number(item.chapterId.replace("bab-", ""))))];
   const [chapterFilter, setChapterFilter] = useState("all");
@@ -1682,6 +1902,24 @@ function QuizLab() {
   const filtered = useMemo(() => questions.filter((item) => chapterFilter === "all" || item.chapterId === `bab-${chapterFilter}`), [questions, chapterFilter]);
   const activeQuestions = certification?.questions || filtered;
   const current = activeQuestions[questionIndex];
+
+  useEffect(() => {
+    if (!initialQuestionId) return;
+    const target = allQuestions.find((question) => question.id === initialQuestionId);
+    if (target) {
+      const chapterNumber = target.chapterId.replace("bab-", "");
+      const chapterQuestions = allQuestions.filter((question) => question.chapterId === target.chapterId);
+      setQuestions(allQuestions);
+      setCertification(null);
+      setCertificationFinished(false);
+      setChapterFilter(chapterNumber);
+      setQuestionIndex(chapterQuestions.findIndex((question) => question.id === initialQuestionId));
+      setChoice(null);
+      setScore(0);
+      setExam(false);
+    }
+    onInitialQuestionConsumed();
+  }, [initialQuestionId, onInitialQuestionConsumed]);
 
   useEffect(() => {
     if (!certification || certificationFinished) return undefined;
@@ -1841,6 +2079,8 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
+  const [searchCategory, setSearchCategory] = useState("all");
+  const [searchTarget, setSearchTarget] = useState(null);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(() =>
     (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) ||
@@ -1874,13 +2114,36 @@ function App() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
   const setView = (nextView, chapterId = null) => {
+    setSearchTarget(null);
     setViewState(nextView);
     if (chapterId) setSelectedChapter(chapterId);
   };
+  const clearSearchTarget = useCallback(() => setSearchTarget(null), []);
   const selectChapter = (chapterId) => {
+    setSearchTarget(null);
     setSelectedChapter(chapterId);
     setViewState(chapterId ? "docs" : "roadmap");
   };
+  const selectSearchResult = useCallback((result) => {
+    setSearch("");
+    setSearchCategory("all");
+    setSearchTarget({
+      type: result.type,
+      chapterId: result.chapterId,
+      sectionId: result.sectionId,
+      targetQuery: result.targetQuery,
+    });
+    if (result.type === "material") {
+      setSelectedChapter(result.chapterId);
+      setViewState("docs");
+    } else if (result.type === "glossary") {
+      setViewState("glossary");
+    } else if (result.type === "cheatsheet") {
+      setViewState("cheatsheet");
+    } else if (result.type === "quiz") {
+      setViewState("quiz");
+    }
+  }, []);
   const markComplete = (chapterId) => {
     const next = progress.includes(chapterId) ? progress.filter((id) => id !== chapterId) : [...progress, chapterId];
     setProgress(next);
@@ -1901,17 +2164,18 @@ function App() {
   };
   return (
     <div className={`app-shell ${theme}`} data-app="mfc-academy">
-      <Header view={view} setView={setView} theme={theme} toggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")} onSettings={() => setSettingsOpen(true)} searchRef={searchRef} search={search} setSearch={setSearch} />
+      <Header view={view} setView={setView} theme={theme} toggleTheme={() => setTheme((current) => current === "dark" ? "light" : "dark")} onSettings={() => setSettingsOpen(true)} searchRef={searchRef} search={search} setSearch={setSearch} searchCategory={searchCategory} setSearchCategory={setSearchCategory} onSelectSearchResult={selectSearchResult} />
       <button className="mobile-menu-button" onClick={() => setMobileOpen(true)} aria-label="Buka navigasi"><Menu size={19} /></button>
       <div className="workspace">
         <Sidebar selectedChapter={selectedChapter} onSelect={selectChapter} progress={progress} mobileOpen={mobileOpen} closeMobile={() => setMobileOpen(false)} />
         <div className="main-content">
-          {view === "docs" && <Documentation chapterId={selectedChapter || "bab-1"} onSelectChapter={selectChapter} progress={progress} markComplete={markComplete} onNotice={setNotice} />}
+          {view === "docs" && <Documentation chapterId={selectedChapter || "bab-1"} onSelectChapter={selectChapter} progress={progress} markComplete={markComplete} onNotice={setNotice} targetSectionId={searchTarget?.type === "material" ? searchTarget.sectionId : ""} onTargetConsumed={clearSearchTarget} />}
           {view === "roadmap" && <Roadmap onSelectChapter={selectChapter} progress={progress} />}
           {view === "lab" && <VisualLab onNotice={setNotice} />}
-          {view === "cheatsheet" && <CheatSheet />}
-          {view === "glossary" && <Glossary />}
-          {view === "quiz" && <QuizLab />}
+          {view === "cheatsheet" && <CheatSheet initialQuery={searchTarget?.type === "cheatsheet" ? searchTarget.targetQuery : ""} onInitialQueryConsumed={clearSearchTarget} />}
+          {view === "glossary" && <Glossary initialQuery={searchTarget?.type === "glossary" ? searchTarget.targetQuery : ""} onInitialQueryConsumed={clearSearchTarget} />}
+          {view === "quiz" && <QuizLab initialQuestionId={searchTarget?.type === "quiz" ? searchTarget.targetQuery : ""} onInitialQuestionConsumed={clearSearchTarget} />}
+          {view === "search" && <SearchResultsPage query={search} onQueryChange={setSearch} category={searchCategory} setCategory={setSearchCategory} onSelectResult={selectSearchResult} onBack={() => setView("roadmap")} />}
         </div>
       </div>
       <footer className="site-footer"><span>MFC ACADEMY <span className="footer-separator">/</span> Referensi teknis komunitas</span><span>Materi edukasi MFC klasik · Visual Studio 2010</span></footer>
