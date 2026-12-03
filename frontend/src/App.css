@@ -458,6 +458,12 @@ button { cursor: pointer; }
 .glossary-card p { margin: 0; color: var(--text-2); font-size: 10px; line-height: 1.7; }
 .glossary-card p + p { margin-top: 8px; }
 .glossary-card p strong { color: var(--text); }
+.glossary-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px 0; }
+.glossary-page-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.glossary-page-button { min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 6px 9px; color: var(--text-2); border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 10px; }
+.glossary-page-button:not(:disabled):hover, .glossary-page-button.active { color: var(--blue); border-color: var(--accent); }
+.glossary-page-button:disabled { opacity: .45; cursor: not-allowed; }
+.glossary-page-status { color: var(--muted); font-size: 9px; }
 .cheat-card { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .cheat-card-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; color: var(--muted); font-size: 8px; }
 .cheat-card-top code { color: var(--blue); font: 8px "DM Mono", monospace; }
@@ -599,6 +605,8 @@ button { cursor: pointer; }
   .cheat-controls { align-items: stretch; flex-direction: column; }
   .cheat-controls select { width: 100%; }
   .glossary-grid { grid-template-columns: 1fr; }
+  .glossary-pagination { gap: 6px; }
+  .glossary-page-status { order: 1; width: 100%; text-align: center; }
   .question-card { padding: 14px; }
   .question-footer { align-items: flex-start; flex-direction: column; }
   .site-footer { font-size: 8px; }

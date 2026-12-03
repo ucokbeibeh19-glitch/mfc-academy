@@ -1114,11 +1114,49 @@ function CheatSheet() {
   </main>;
 }
 
+const GLOSSARY_PAGE_SIZE = 24;
+
+function GlossaryPagination({ currentPage, pageCount, onPageChange }) {
+  if (pageCount <= 1) return null;
+  const firstPage = Math.max(1, Math.min(currentPage - 2, pageCount - 4));
+  const pages = Array.from({ length: Math.min(5, pageCount) }, (_, index) => firstPage + index);
+  return (
+    <nav className="glossary-pagination" aria-label="Navigasi halaman kamus istilah">
+      <button type="button" className="glossary-page-button" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1}>
+        <ArrowLeft size={14} /> Sebelumnya
+      </button>
+      <div className="glossary-page-list">
+        {pages.map((pageNumber) => (
+          <button
+            type="button"
+            className={`glossary-page-button${pageNumber === currentPage ? " active" : ""}`}
+            key={pageNumber}
+            onClick={() => onPageChange(pageNumber)}
+            aria-label={`Halaman ${pageNumber}`}
+            aria-current={pageNumber === currentPage ? "page" : undefined}
+          >
+            {pageNumber}
+          </button>
+        ))}
+      </div>
+      <span className="glossary-page-status">Halaman {currentPage} dari {pageCount}</span>
+      <button type="button" className="glossary-page-button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === pageCount}>
+        Berikutnya <ArrowRight size={14} />
+      </button>
+    </nav>
+  );
+}
+
 function Glossary() {
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const normalizedQuery = query.toLocaleLowerCase();
   const terms = glossaryTerms.filter((entry) =>
-    `${entry.term} ${entry.shortDesc} ${entry.analogy}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+    `${entry.term} ${entry.shortDesc} ${entry.analogy}`.toLocaleLowerCase().includes(normalizedQuery),
   );
+  const pageCount = Math.ceil(terms.length / GLOSSARY_PAGE_SIZE);
+  const currentPage = Math.min(page, pageCount || 1);
+  const pageTerms = terms.slice((currentPage - 1) * GLOSSARY_PAGE_SIZE, currentPage * GLOSSARY_PAGE_SIZE);
   return (
     <main className="reader wide-reader">
       <div className="breadcrumb">MFC ACADEMY <ChevronRight size={13} /> KAMUS ISTILAH</div>
@@ -1127,11 +1165,14 @@ function Glossary() {
       <p className="chapter-summary">Cari istilah teknis, baca penjelasan singkatnya, lalu lihat analogi sederhana. Di seluruh materi, istilah yang bergaris bawah putus-putus bisa kamu klik atau arahkan kursor ke sana.</p>
       <label className="glossary-search">
         <Search size={16} />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari istilah atau penjelasan..." />
+        <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Cari istilah atau penjelasan..." />
       </label>
-      <p className="result-count">{terms.length} dari {glossaryTerms.length} istilah</p>
+      <p className="result-count">
+        Menampilkan {terms.length ? (currentPage - 1) * GLOSSARY_PAGE_SIZE + 1 : 0} sampai {Math.min(currentPage * GLOSSARY_PAGE_SIZE, terms.length)} dari {terms.length} istilah yang cocok ({glossaryTerms.length} total)
+      </p>
+      <GlossaryPagination currentPage={currentPage} pageCount={pageCount} onPageChange={setPage} />
       <div className="glossary-grid">
-        {terms.map((entry) => (
+        {pageTerms.map((entry) => (
           <article className="glossary-card" key={entry.term}>
             <h2>{entry.term}</h2>
             <p>{entry.shortDesc}</p>
@@ -1140,6 +1181,7 @@ function Glossary() {
         ))}
       </div>
       {!terms.length && <div className="empty-state">Belum ada istilah yang cocok. Coba kata kunci lain.</div>}
+      <GlossaryPagination currentPage={currentPage} pageCount={pageCount} onPageChange={setPage} />
     </main>
   );
 }
