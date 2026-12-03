@@ -11,6 +11,7 @@ import {
   CircleHelp,
   Code2,
   Copy,
+  BookMarked,
   Download,
   FileText,
   GraduationCap,
@@ -31,6 +32,8 @@ import { CURRICULUM_PARTS, ALL_CHAPTERS_META } from "@/data/curriculumIndex";
 import { ALL_CHAPTER_CONTENT } from "@/data/contentResolver";
 import { CLASS_HIERARCHY_NODES, getAncestryChain } from "@/data/classHierarchy";
 import { CHEAT_SHEET_CATEGORIES, CHEAT_SHEET_ENTRIES } from "@/data/cheatSheet";
+import glossaryTerms from "@/data/glossaryTerms";
+import GlossaryText from "@/components/GlossaryText";
 import { WIZARD_STEPS, GENERATED_FILES_EXPLANATION } from "@/data/wizardSteps";
 import { TRACER_SCENARIOS } from "@/data/messageMapScenarios";
 import { QUIZZES_PART1 } from "@/data/quizzes_part1";
@@ -55,6 +58,7 @@ const VIEWS = [
   { id: "docs", label: "Dokumentasi", icon: BookOpen },
   { id: "lab", label: "Visual Lab", icon: Layers3 },
   { id: "cheatsheet", label: "Cheat Sheet", icon: ListTree },
+  { id: "glossary", label: "Kamus Istilah", icon: BookMarked },
   { id: "quiz", label: "Kuis", icon: CircleHelp },
   { id: "roadmap", label: "Roadmap", icon: GraduationCap },
 ];
@@ -226,8 +230,8 @@ function Sidebar({ selectedChapter, onSelect, progress, mobileOpen, closeMobile 
   );
 }
 
-function Block({ block, onNotice }) {
-  if (block.type === "paragraph") return <p className="article-paragraph">{block.text}</p>;
+function Block({ block, onNotice, useGlossary = false }) {
+  if (block.type === "paragraph") return <p className="article-paragraph">{useGlossary ? <GlossaryText text={block.text} /> : block.text}</p>;
   if (block.type === "list") return <ul className="article-list">{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
   if (block.type === "table") {
     return (
@@ -311,7 +315,8 @@ function Documentation({ chapterId, onSelectChapter, progress, markComplete, onN
       {chapter.subChapters.map((section) => (
         <section className="article-section" key={section.id}>
           <h2>{section.title}</h2>
-          {section.blocks.map((block, index) => <Block key={`${section.id}-${index}`} block={block} onNotice={onNotice} />)}
+          {chapter.number <= 4 && <ChapterTLDR sectionId={section.id} />}
+          {section.blocks.map((block, index) => <Block key={`${section.id}-${index}`} block={block} onNotice={onNotice} useGlossary={chapter.number <= 4} />)}
         </section>
       ))}
       <div className="chapter-navigation">
@@ -323,6 +328,38 @@ function Documentation({ chapterId, onSelectChapter, progress, markComplete, onN
           : <button className="next-chapter" onClick={() => onSelectChapter(null)}>Kembali ke roadmap <ArrowRight size={16} /></button>}
       </div>
     </main>
+  );
+}
+
+const CHAPTER_TLDR = {
+  "bab-1-1": ["MFC tetap memakai Win32, tetapi membungkus pekerjaan repetitif dalam kelas dan helper yang lebih teratur.", "Bayangkan Win32 sebagai peralatan dapur satu per satu; MFC menyediakan meja kerja dan susunan alat supaya kamu lebih mudah memasak."],
+  "bab-1-2": ["MFC menyediakan WinMain dan message loop. Tugasmu terutama menyiapkan aplikasi di InitInstance().", "Seperti manajer yang menerima kunci gedung, membuka ruangan, lalu menyerahkan operasional ke petugas."],
+  "bab-1-3": ["Static linking membuat EXE lebih mandiri tetapi lebih besar. Shared DLL mengecilkan EXE, dengan syarat runtime tersedia.", "Seperti membawa semua alat sendiri atau memakai fasilitas bersama yang harus tersedia di lokasi."],
+  "bab-1-4": ["TCHAR dan _T() membantu satu sumber kode mengikuti pilihan Unicode atau MBCS proyek.", "Seperti adaptor yang menyesuaikan colokan dengan tipe stopkontak."],
+  "bab-2-1": ["CObject memberi banyak kelas MFC fasilitas informasi tipe, pembuatan dinamis, serialisasi, dan debugging melalui makro yang sesuai.", "Seperti kartu identitas dan katalog yang menjelaskan jenis barang serta cara menyimpannya."],
+  "bab-2-2": ["CCmdTarget bisa menangani command tanpa menjadi jendela. CWnd menambahkan hubungan dengan HWND.", "Seperti membedakan petugas layanan yang menerima permintaan dari loket jendela yang punya alamat fisik."],
+  "bab-2-3": ["Pilih koleksi berdasarkan pola akses: indeks, sisip/hapus, atau pencarian berdasarkan key.", "Seperti memilih rak bernomor, rangkaian gerbong, atau kamus sesuai cara kamu mencari barang."],
+  "bab-2-4": ["CPoint, CSize, CRect, CTime, dan CTimeSpan adalah tipe praktis untuk geometri dan waktu; kelas ringan tertentu tidak mewarisi CObject.", "Seperti memakai penggaris, kotak pembatas, dan kalender kecil daripada membawa seluruh perkakas."],
+  "bab-3-1": ["CDocument mengelola data, sedangkan CView menyajikannya. Beberapa view dapat memakai dokumen yang sama.", "Seperti satu dapur yang menyiapkan makanan untuk beberapa meja penyajian."],
+  "bab-3-2": ["CWinApp mengatur aplikasi; frame menampung view; document menyimpan data; view menampilkan data.", "Seperti manajer, ruang kerja, arsip, dan layar yang punya tugas berbeda tetapi saling mendukung."],
+  "bab-3-3": ["DocTemplate adalah resep kelas yang dipakai MFC untuk membuat kombinasi Document, Frame, dan View.", "Seperti cetak biru yang bisa dipakai berulang untuk membuat ruang kerja baru."],
+  "bab-3-4": ["View meminta perubahan lewat Document. Document lalu memberi tahu view lain agar tampilan tetap sinkron.", "Seperti satu sumber data mengirim kabar ke semua papan informasi yang menampilkannya."],
+  "bab-3-5": ["CArchive menyimpan dan membaca data berurutan. Urutan tulis dan baca harus sama persis.", "Seperti mengemas barang dengan daftar urut, lalu membukanya kembali mengikuti daftar yang sama."],
+  "bab-4-1": ["Virtual function memilih perilaku berdasarkan tipe objek. Message Map menghubungkan pesan Windows dan ID ke handler.", "Seperti dua daftar rute berbeda: satu berdasarkan jenis kendaraan, satu berdasarkan kode pesan."],
+  "bab-4-2": ["Deklarasikan map di header, definisikan entry di CPP, dan cocokkan kelas dasar serta signature handler.", "Seperti daftar sambungan telepon yang harus cocok antara daftar pusat dan pesawat cabang."],
+  "bab-4-3": ["Window message, notifikasi kontrol, dan command bisa sama-sama memakai pesan Windows, tetapi sumber dan jalur penanganannya berbeda.", "Seperti membedakan alarm ruangan, laporan dari perangkat, dan permintaan pekerjaan."],
+  "bab-4-4": ["Command Routing mencari handler dari konteks aktif menuju target lain. Pesan seperti WM_PAINT tidak ikut rute ini.", "Seperti meneruskan permintaan ke petugas yang tepat, sementara pesan lokal tetap ditangani di loket asal."],
+};
+
+function ChapterTLDR({ sectionId }) {
+  const [summary, analogy] = CHAPTER_TLDR[sectionId] || [];
+  if (!summary) return null;
+  return (
+    <aside className="callout tldr-callout">
+      <strong>Intinya Gini...</strong>
+      <p>{summary}</p>
+      <p><b>Analogi:</b> {analogy}</p>
+    </aside>
   );
 }
 
@@ -1033,6 +1070,36 @@ function CheatSheet() {
   </main>;
 }
 
+function Glossary() {
+  const [query, setQuery] = useState("");
+  const terms = glossaryTerms.filter((entry) =>
+    `${entry.term} ${entry.shortDesc} ${entry.analogy}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+  );
+  return (
+    <main className="reader wide-reader">
+      <div className="breadcrumb">MFC ACADEMY <ChevronRight size={13} /> KAMUS ISTILAH</div>
+      <div className="chapter-kicker">GLOSARIUM INTERAKTIF</div>
+      <h1>Kamus Istilah MFC</h1>
+      <p className="chapter-summary">Cari istilah teknis, baca penjelasan singkatnya, lalu lihat analogi sederhana. Di materi Bab 1–4, istilah yang bergaris bawah putus-putus bisa kamu klik atau arahkan kursor ke sana.</p>
+      <label className="glossary-search">
+        <Search size={16} />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari istilah atau penjelasan..." />
+      </label>
+      <p className="result-count">{terms.length} dari {glossaryTerms.length} istilah</p>
+      <div className="glossary-grid">
+        {terms.map((entry) => (
+          <article className="glossary-card" key={entry.term}>
+            <h2>{entry.term}</h2>
+            <p>{entry.shortDesc}</p>
+            <p><strong>Analogi:</strong> {entry.analogy}</p>
+          </article>
+        ))}
+      </div>
+      {!terms.length && <div className="empty-state">Belum ada istilah yang cocok. Coba kata kunci lain.</div>}
+    </main>
+  );
+}
+
 function QuizLab() {
   const allQuestions = useMemo(() => [
     ...QUIZZES_PART1,
@@ -1282,6 +1349,7 @@ function App() {
           {view === "roadmap" && <Roadmap onSelectChapter={selectChapter} progress={progress} />}
           {view === "lab" && <VisualLab onNotice={setNotice} />}
           {view === "cheatsheet" && <CheatSheet />}
+          {view === "glossary" && <Glossary />}
           {view === "quiz" && <QuizLab />}
         </div>
       </div>

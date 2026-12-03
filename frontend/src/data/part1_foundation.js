@@ -12,7 +12,7 @@ export const chapter1 = {
   status: "ready",
   estimatedMinutes: 55,
   summary:
-    "Memahami posisi MFC di atas Win32 API, menelusuri alur eksekusi tersembunyi dari WinMain hingga message loop, konfigurasi linking proyek di VS2010, serta manajemen karakter Unicode/Multi-Byte yang menjadi sumber bug klasik pada codebase lama.",
+    "Di bab ini kamu akan melihat bagaimana MFC membungkus Win32, mengikuti perjalanan aplikasi dari WinMain sampai message loop, memilih cara linking di VS2010, dan menghindari masalah Unicode/Multi-Byte yang sering muncul di codebase lama.",
   subChapters: [
     {
       id: "bab-1-1",
@@ -21,17 +21,17 @@ export const chapter1 = {
         {
           type: "paragraph",
           text:
-            "Sebelum memahami MFC, penting untuk menyadari bahwa MFC (Microsoft Foundation Class Library) bukanlah bahasa atau platform baru: ia adalah lapisan abstraksi berorientasi objek (object-oriented wrapper) di atas Win32 API murni yang berbasis C prosedural. Setiap pemanggilan metode MFC seperti pWnd->ShowWindow(SW_SHOW) pada akhirnya tetap memanggil fungsi Win32 ::ShowWindow(hWnd, SW_SHOW) di baliknya. MFC tidak menggantikan Win32, ia MEMBUNGKUSNYA.",
+            "Kita mulai dari gambaran besarnya: MFC (Microsoft Foundation Class Library) bukan bahasa atau platform baru. MFC adalah lapisan C++ yang membungkus Win32 API, yaitu kumpulan fungsi Windows yang banyak memakai gaya C. Jadi, saat kamu menulis pWnd->ShowWindow(SW_SHOW), MFC tetap memanggil ::ShowWindow(hWnd, SW_SHOW) di balik layar. Anggap MFC sebagai cara yang lebih rapi untuk memakai kemampuan Windows, bukan pengganti Win32.",
         },
         {
           type: "paragraph",
           text:
-            "Pada pemrograman Win32 murni, developer harus menulis WinMain() secara eksplisit, mendaftarkan WNDCLASSEX lewat RegisterClassEx(), membuat jendela dengan CreateWindowEx(), lalu menulis message loop manual (GetMessage/TranslateMessage/DispatchMessage) dan sebuah WindowProc() raksasa berisi switch-case untuk setiap pesan (WM_PAINT, WM_COMMAND, WM_DESTROY, dst). Pendekatan ini sangat eksplisit namun cepat menjadi tidak terkelola (unmaintainable) ketika aplikasi memiliki puluhan jendela dan ratusan jenis pesan: switch-case tunggal yang sangat panjang dan rawan kesalahan logika percabangan.",
+            "Kalau memakai Win32 langsung, kamu menulis WinMain(), mendaftarkan WNDCLASSEX lewat RegisterClassEx(), membuat jendela dengan CreateWindowEx(), lalu mengurus message loop sendiri dengan GetMessage, TranslateMessage, dan DispatchMessage. Semua pesan seperti WM_PAINT, WM_COMMAND, dan WM_DESTROY juga ditangani di WindowProc(), biasanya memakai switch-case. Cara ini memberi kendali penuh, tetapi satu fungsi bisa cepat membengkak dan sulit dirawat ketika jendela serta pesan makin banyak.",
         },
         {
           type: "paragraph",
           text:
-            "MFC memecah masalah ini dengan tiga pilar: (1) Encapsulation: setiap HWND dibungkus objek C++ CWnd beserta turunannya sehingga state & perilaku jendela terorganisir per-kelas; (2) Message Map: menggantikan switch-case WindowProc raksasa dengan tabel pemetaan statis yang di-generate macro, dicari secara efisien saat runtime; (3) Document/View Architecture: memisahkan secara arsitektural data aplikasi (Document) dari representasi visualnya (View), pola yang tidak disediakan Win32 API sama sekali dan harus dibangun manual oleh developer jika dibutuhkan.",
+            "MFC merapikan pekerjaan itu lewat tiga ide. Pertama, setiap HWND dibungkus objek CWnd agar keadaan dan perilaku jendela tinggal di kelas yang sesuai. Kedua, Message Map menghubungkan pesan ke handler tanpa menumpuk semua switch-case dalam satu fungsi. Ketiga, Document/View memisahkan data aplikasi dari tampilannya. Win32 tidak menyediakan pola terakhir ini secara langsung, jadi tanpa MFC kamu perlu merancangnya sendiri.",
         },
         {
           type: "table",
@@ -220,12 +220,12 @@ BOOL CMinimalMfcApp::InitInstance()
         {
           type: "paragraph",
           text:
-            "Salah satu pertanyaan paling umum dari developer yang baru pindah dari Win32 murni ke MFC adalah: 'Di mana fungsi main() atau WinMain() saya?' Jawabannya: WinMain() tetap ada, tetapi ia didefinisikan DI DALAM library MFC itu sendiri (sebagai AfxWinMain), bukan di kode proyek Anda. Linker akan tetap mencari symbol WinMain sebagai entry point proses Windows, dan MFC menyediakannya secara otomatis selama Anda sudah mendefinisikan sebuah objek CWinApp global.",
+            "Kalau kamu baru pindah dari Win32, mungkin kamu bertanya, “WinMain() saya di mana?” Fungsinya tetap ada, tetapi MFC yang menyediakannya sebagai AfxWinMain, jadi kamu tidak perlu menulisnya di proyek. Linker tetap membutuhkan entry point WinMain. MFC menghubungkannya ke aplikasi selama proyek memiliki satu objek CWinApp global.",
         },
         {
           type: "paragraph",
           text:
-            "Mekanisme ini bekerja lewat trik C++ yang elegan: constructor CWinApp (dipanggil otomatis karena instance seperti 'CMyApp theApp;' dideklarasikan di scope global) mendaftarkan dirinya ke sebuah variabel pointer global tersembunyi milik framework bernama pModuleState atau diakses lewat AfxGetApp(). Saat proses dimulai, runtime C/C++ memanggil WinMain -> yang sebenarnya adalah AfxWinMain (didefinisikan di winmain.cpp dalam source MFC) -> yang kemudian mencari instance CWinApp yang sudah terdaftar itu dan mulai memanggil rangkaian virtual function pada dirinya.",
+            "Urutannya begini: sebelum program masuk ke fungsi utama, C++ membuat objek global seperti `CMyApp theApp;`. Constructor CWinApp mendaftarkan instance aplikasi itu agar bisa ditemukan framework. Saat Windows memulai proses, AfxWinMain mengambil instance tersebut, menjalankan inisialisasi MFC, lalu memanggil fungsi virtual milik aplikasi. Kamu cukup menulis kelas turunan dan menyiapkan perilakunya.",
         },
         {
           type: "list",
@@ -336,17 +336,17 @@ int CMyApp::ExitInstance()
         {
           type: "paragraph",
           text:
-            "Saat membuat proyek MFC baru di Visual Studio 2010 lewat MFC Application Wizard, salah satu pilihan paling krusial (dan sering disepelekan) adalah 'Use MFC in a Static Library' vs 'Use MFC in a Shared DLL'. Pilihan ini terletak di Project Properties -> General -> 'MFC/MFT Use', dan sangat memengaruhi ukuran file, kecepatan startup, serta kemudahan distribusi aplikasi Anda.",
+            "Saat membuat proyek lewat MFC Application Wizard di Visual Studio 2010, kamu akan memilih cara aplikasi memakai MFC: “Use MFC in a Static Library” atau “Use MFC in a Shared DLL”. Pengaturannya ada di Project Properties → General → MFC Use. Pilihan ini memengaruhi ukuran EXE dan apa saja yang harus tersedia di komputer pengguna.",
         },
         {
           type: "paragraph",
           text:
-            "Dengan 'Use MFC in a Static Library', seluruh kode MFC yang dibutuhkan aplikasi Anda disalin (linked) langsung ke dalam file .exe final saat compile time. Hasilnya adalah satu file executable yang besar (bisa 1-2 MB lebih besar) namun TIDAK memerlukan dependency runtime MFC tambahan di komputer pengguna: aplikasi bisa langsung dijalankan selama Visual C++ Runtime dasar tersedia.",
+            "Pada mode Static Library, linker memasukkan bagian MFC yang dibutuhkan langsung ke file EXE saat proses build. EXE jadi lebih besar, tetapi tidak perlu mencari DLL MFC terpisah di komputer pengguna. Tetap perhatikan kebutuhan Visual C++ Runtime lain yang dipakai proyek.",
         },
         {
           type: "paragraph",
           text:
-            "Dengan 'Use MFC in a Shared DLL', file .exe Anda menjadi jauh lebih kecil karena hanya berisi kode spesifik aplikasi Anda; seluruh fungsionalitas framework MFC dipanggil secara dinamis dari mfc100.dll (Release) atau mfc100d.dll (Debug), ditambah mfc100XXX.dll untuk lokalisasi bahasa tertentu. Konsekuensinya: komputer target WAJIB memiliki Microsoft Visual C++ 2010 Redistributable Package terpasang, atau aplikasi gagal start dengan error 'the program can't start because MFC100.dll is missing'.",
+            "Pada mode Shared DLL, EXE hanya membawa kode aplikasi, lalu memakai MFC dari DLL seperti mfc100.dll untuk Release atau mfc100d.dll untuk Debug. Ukuran EXE lebih kecil, tetapi komputer tujuan harus memiliki runtime Visual C++ 2010 yang sesuai. Kalau DLL yang dibutuhkan tidak ada, aplikasi gagal dibuka dengan pesan bahwa MFC100.dll hilang.",
         },
         {
           type: "table",
@@ -434,22 +434,22 @@ void LogLinkingMode()
         {
           type: "paragraph",
           text:
-            "Sejak Visual Studio 2005, seluruh proyek MFC Application Wizard secara default dikonfigurasi sebagai 'Use Unicode Character Set': artinya setiap karakter string internal direpresentasikan sebagai wchar_t (2 byte per karakter, UTF-16) alih-alih char (1 byte, MBCS/ANSI) seperti era Windows 95/98/ME. Namun, codebase lama, library pihak ketiga, dan beberapa Windows API legacy masih memakai konvensi MBCS (Multi-Byte Character Set). Untuk menjembatani keduanya TANPA harus menulis dua versi kode terpisah, Microsoft menciptakan sistem tipe generik berbasis makro bernama TCHAR.",
+            "Proyek MFC baru di Visual Studio biasanya memakai Unicode, dengan karakter berbasis wchar_t dan pengodean UTF-16. Namun, kamu mungkin tetap bertemu codebase lama, library pihak ketiga, atau API yang memakai MBCS. Supaya kode bisa dibangun dalam kedua mode tanpa ditulis dua kali, Windows menyediakan tipe generik seperti TCHAR dan makro terkait.",
         },
         {
           type: "paragraph",
           text:
-            "TCHAR bukan tipe data sungguhan: ia adalah typedef kondisional: jika simbol preprocessor _UNICODE terdefinisi, TCHAR menjadi alias dari wchar_t; jika tidak, ia menjadi alias dari char biasa. Seluruh ekosistem tipe string MFC/Win32 dibangun di atas konsep generik ini: LPTSTR (pointer TCHAR writable), LPCTSTR (pointer TCHAR read-only/const), dan tentu saja kelas CString itu sendiri yang merupakan instansiasi dari template CStringT<TCHAR, ...>.",
+            "TCHAR menyesuaikan diri dengan pengaturan proyek. Saat _UNICODE aktif, TCHAR setara dengan wchar_t; pada build MBCS, ia setara dengan char. Pola yang sama terlihat pada LPTSTR untuk pointer yang bisa diubah, LPCTSTR untuk pointer baca-saja, dan CString yang mengikuti tipe karakter proyek.",
         },
         {
           type: "paragraph",
           text:
-            "Masalah paling umum muncul saat developer menulis literal string biasa seperti \"Halo\" alih-alih membungkusnya dengan makro _T(\"Halo\"). Pada build Unicode, literal string tanpa awalan L akan selalu bertipe const char[], BUKAN const wchar_t[]: ini menyebabkan compiler error (tipe tidak cocok) ketika string tersebut dioper ke parameter LPCTSTR yang sebenarnya mengharapkan const wchar_t* pada build Unicode. Makro _T() secara otomatis menambahkan prefix L di depan literal HANYA jika _UNICODE terdefinisi, menjaga portabilitas kode yang sama persis di kedua mode build.",
+            "Bug yang sering bikin bingung muncul saat kamu menulis literal seperti `\"Halo\"` lalu mengirimkannya ke parameter LPCTSTR. Pada build Unicode, LPCTSTR mengharapkan string lebar, sedangkan literal itu bertipe `const char[]`, sehingga tipe tidak cocok. Tulis `_T(\"Halo\")`; makro tersebut menyesuaikan literal dengan mode proyek dan memungkinkan sumber yang sama dipakai untuk build Unicode maupun MBCS.",
         },
         {
           type: "paragraph",
           text:
-            "Selain tipe generik TCHAR yang mengikuti setting proyek, MFC juga menyediakan dua varian CString yang TIDAK generik: CStringA (selalu narrow char, selalu 8-bit per karakter) dan CStringW (selalu wide wchar_t, selalu UTF-16). Keduanya berguna saat Anda sengaja perlu memaksa satu representasi tertentu: misalnya saat berinteraksi dengan library eksternal yang API-nya secara eksplisit meminta UTF-8/ANSI narrow string terlepas dari pengaturan proyek Anda.",
+            "Kalau sebuah API meminta format tertentu, gunakan CStringA atau CStringW secara eksplisit. CStringA selalu menyimpan karakter `char`, sedangkan CStringW memakai `wchar_t`. Ini berguna saat berhubungan dengan library yang menetapkan format string tertentu, apa pun pengaturan Unicode proyekmu. Ingat, UTF-8 perlu dikonversi dengan benar; CStringA sendiri tidak otomatis berarti teksnya UTF-8.",
         },
         {
           type: "table",
@@ -546,7 +546,7 @@ export const chapter2 = {
   status: "ready",
   estimatedMinutes: 60,
   summary:
-    "Membedah internal CObject sebagai akar hierarki MFC: RTTI kustom via CRuntimeClass, serialization, diagnostic dumping: dilanjutkan dengan CCmdTarget/CWnd, perbandingan collection classes template vs non-template, serta kelas utilitas geometri dan waktu.",
+    "Kita akan membedah fasilitas yang diwarisi banyak kelas dari CObject, lalu melihat peran CCmdTarget dan CWnd. Kamu juga akan belajar memilih collection class serta memakai tipe geometri dan waktu yang disediakan MFC.",
   subChapters: [
     {
       id: "bab-2-1",
@@ -555,17 +555,17 @@ export const chapter2 = {
         {
           type: "paragraph",
           text:
-            "CObject adalah akar dari hampir seluruh hierarki kelas MFC (kecuali beberapa kelas utilitas ringan seperti CString, CPoint, CRect yang sengaja TIDAK diturunkan dari CObject demi performa: akan dibahas di sub-bab 2.4). CObject sendiri tidak memiliki data member apapun yang signifikan secara ukuran; perannya murni menyediakan tiga kapabilitas infrastruktur: (1) Run-Time Type Information kustom MFC melalui CRuntimeClass, (2) Serialization biner terintegrasi via CArchive, dan (3) Diagnostic Dumping untuk debugging.",
+            "Banyak kelas MFC berawal dari CObject, tetapi kelas ringan seperti CString, CPoint, dan CRect sengaja tidak mewarisinya. Alasannya akan kita bahas di sub-bab 2.4. CObject terutama memberi kelas turunannya tiga fasilitas: informasi tipe MFC melalui CRuntimeClass, serialisasi lewat CArchive, dan dukungan diagnostic dumping saat debugging.",
         },
         {
           type: "paragraph",
           text:
-            "Mengapa MFC menciptakan sistem RTTI sendiri (CRuntimeClass) alih-alih mengandalkan dynamic_cast dan typeid bawaan C++? Jawabannya adalah alasan historis dan teknis: MFC pertama kali dirilis tahun 1992, sebelum RTTI distandarisasi penuh dalam C++ (bahkan sebelum ISO C++98). Selain itu, CRuntimeClass menyediakan fitur yang TIDAK dimiliki RTTI standar C++: kemampuan membuat instance objek secara dinamis dari STRING nama kelas atau dari pointer CRuntimeClass itu sendiri, tanpa compiler perlu tahu tipe konkretnya di compile-time: fitur esensial yang dipakai CDocTemplate untuk membuat CDocument/CView baru saat runtime.",
+            "Mengapa MFC punya CRuntimeClass, padahal C++ juga punya dynamic_cast dan typeid? MFC hadir sebelum RTTI standar C++ matang. Selain faktor sejarah, CRuntimeClass punya kemampuan khusus: framework bisa membuat objek berdasarkan descriptor kelas saat program berjalan. CDocTemplate memanfaatkan kemampuan ini untuk membuat turunan CDocument atau CView tanpa harus mengetahui kelas konkretnya saat compile time.",
         },
         {
           type: "paragraph",
           text:
-            "Terdapat tiga tingkatan macro deklarasi RTTI dengan kapabilitas berjenjang: DECLARE_DYNAMIC hanya mengaktifkan IsKindOf()/GetRuntimeClass() (RTTI murni, TANPA bisa membuat objek dinamis); DECLARE_DYNCREATE adalah superset yang menambahkan kemampuan CreateObject() dinamis; dan DECLARE_SERIAL adalah superset tertinggi yang menambahkan dukungan Serialization penuh via CArchive. Ketiganya WAJIB dipasangkan dengan macro IMPLEMENT_* yang sepadan di file .cpp.",
+            "Ada tiga tingkat makro yang bisa kamu pilih sesuai kebutuhan. DECLARE_DYNAMIC memberi akses ke IsKindOf() dan GetRuntimeClass(), tetapi tidak membuat objek. DECLARE_DYNCREATE menambahkan CreateObject(). DECLARE_SERIAL juga menambahkan dukungan CArchive. Pasangkan masing-masing dengan IMPLEMENT_DYNAMIC, IMPLEMENT_DYNCREATE, atau IMPLEMENT_SERIAL di file .cpp.",
         },
         {
           type: "list",
@@ -695,12 +695,12 @@ void CProduk::AssertValid() const
         {
           type: "paragraph",
           text:
-            "CCmdTarget adalah kelas turunan langsung CObject yang menambahkan SATU kapabilitas krusial: kemampuan memiliki Message Map dan berpartisipasi dalam Command Routing. Ini adalah titik percabangan konseptual penting dalam hierarki MFC: bukan hanya objek VISUAL (berjendela) yang bisa menerima pesan/perintah, tetapi juga objek NON-VISUAL seperti CDocument dan CWinThread, karena keduanya juga turunan CCmdTarget.",
+            "CCmdTarget mewarisi CObject lalu menambahkan dukungan Message Map dan Command Routing. Ini menjelaskan satu hal penting: penerima command tidak harus berupa jendela. CDocument dan CWinThread juga bisa menangani command karena keduanya termasuk keluarga CCmdTarget, meskipun keduanya bukan kontrol visual.",
         },
         {
           type: "paragraph",
           text:
-            "CWnd kemudian menjadi turunan CCmdTarget yang menambahkan SATU hal lagi: asosiasi dengan sebuah HWND (handle jendela Win32 sesungguhnya) melalui data member m_hWnd. Inilah sebabnya CWnd disebut sebagai 'wrapper': setiap pemanggilan method CWnd pada akhirnya memanipulasi m_hWnd lewat pemanggilan fungsi Win32 API yang sesungguhnya. Pemahaman relasi CCmdTarget -> CWnd ini esensial untuk mengerti mengapa CDocument (yang TIDAK punya jendela) tetap bisa 'menerima perintah' lewat Command Routing: karena basisnya CCmdTarget, bukan CWnd.",
+            "CWnd menambahkan hubungan dengan HWND lewat member m_hWnd. Karena itu CWnd disebut wrapper: metodenya bekerja pada jendela Windows yang diwakili handle tersebut. Bedakan CWnd dari CCmdTarget. CDocument tidak punya HWND, tetapi tetap dapat menerima command karena mewarisi kemampuan dari CCmdTarget.",
         },
         {
           type: "table",
@@ -774,12 +774,12 @@ void CLaporanDoc::OnExportLaporan()
         {
           type: "paragraph",
           text:
-            "MFC menyediakan dua generasi collection classes. Generasi pertama (non-template, 'tipe-spesifik') seperti CStringArray, CObArray, CPtrArray, CWordArray diciptakan sebelum C++ template distandarisasi penuh di compiler Microsoft: masing-masing adalah kelas konkret terpisah untuk SATU tipe data spesifik. Generasi kedua (template generik) seperti CArray<TYPE, ARG_TYPE>, CList<TYPE, ARG_TYPE>, CMap<KEY, ARG_KEY, VALUE, ARG_VALUE> memungkinkan Anda menyimpan TIPE APAPUN, termasuk struct/class kustom Anda sendiri, lengkap dengan type-safety compile-time.",
+            "Koleksi MFC hadir dalam dua gaya. Kelas lama seperti CStringArray, CObArray, dan CPtrArray dibuat untuk tipe tertentu, sebelum dukungan template C++ tersedia luas. Kelas template seperti CArray<TYPE, ARG_TYPE>, CList<TYPE, ARG_TYPE>, dan CMap<KEY, ARG_KEY, VALUE, ARG_VALUE> lebih fleksibel: kamu bisa menentukan tipe elemen sendiri dan compiler membantu memeriksa kecocokannya.",
         },
         {
           type: "paragraph",
           text:
-            "Pemilihan collection class yang tepat sangat memengaruhi kompleksitas algoritmik (Big-O) operasi aplikasi Anda. CArray/CStringArray menyimpan data secara kontigu di memori (mirip std::vector): akses elemen by-index adalah O(1) sangat cepat, namun InsertAt() di tengah array adalah O(n) karena harus menggeser seluruh elemen setelahnya. CList menyimpan data sebagai doubly-linked list: insert/delete di posisi manapun (jika sudah punya POSITION/iterator-nya) adalah O(1), namun akses by-index acak adalah O(n) karena harus menelusuri node satu per satu dari awal/akhir. CMap adalah hash table: pencarian by-key rata-rata O(1), namun tidak menjaga urutan penyisipan data.",
+            "Pilih koleksi berdasarkan cara kamu mengakses datanya. CArray dan CStringArray menyimpan elemen berurutan, jadi akses lewat indeks cepat, tetapi menyisipkan di tengah perlu menggeser elemen berikutnya. CList memudahkan sisip atau hapus setelah kamu menemukan POSITION, tetapi pencarian berdasarkan indeks harus menelusuri node. CMap mencari nilai lewat key dengan cepat secara rata-rata, tetapi tidak menjaga urutan penyisipan. Inilah alasan memahami Big-O membantu sebelum memilih koleksi.",
         },
         {
           type: "table",
@@ -895,12 +895,12 @@ void CKoleksiDemo::JalankanDemo()
         {
           type: "paragraph",
           text:
-            "Berbeda dengan sebagian besar kelas MFC lainnya, lima kelas utilitas ini: CPoint, CRect, CSize, CTime, CTimeSpan: SENGAJA TIDAK diturunkan dari CObject. Alasannya murni performa: kelas-kelas ini dipakai dalam jumlah sangat besar dan dalam konteks perhitungan yang sering (misalnya setiap kali menggambar ulang layar), sehingga overhead vtable (virtual function table) dari pewarisan CObject akan menjadi beban yang tidak perlu. Sebagai gantinya, CPoint, CRect, dan CSize bahkan secara biner KOMPATIBEL langsung dengan struct Win32 POINT, RECT, dan SIZE: bisa saling di-cast tanpa konversi.",
+            "CPoint, CRect, CSize, CTime, dan CTimeSpan sengaja tidak mewarisi CObject. Kelas-kelas kecil ini sering dipakai dalam jumlah banyak, termasuk saat menggambar ulang layar, jadi menghindari overhead vtable bisa bermanfaat. CPoint, CRect, dan CSize juga dirancang agar tata letak datanya cocok dengan POINT, RECT, dan SIZE milik Win32. Ikuti tipe yang diminta API dan hindari cast sembarangan; gunakan konversi yang sesuai bila tipenya tidak cocok.",
         },
         {
           type: "paragraph",
           text:
-            "CPoint membungkus koordinat (x, y); CSize membungkus dimensi (cx, cy); dan CRect membungkus empat batas persegi (left, top, right, bottom) sekaligus menyediakan operasi geometri siap pakai seperti PtInRect(), IntersectRect(), dan NormalizeRect(). Sementara itu, CTime dan CTimeSpan menangani representasi waktu absolut (titik waktu kalender) dan durasi relatif (selisih waktu) secara terpisah namun saling berinteraksi lewat operator aritmatika yang intuitif (CTime - CTime = CTimeSpan, CTime + CTimeSpan = CTime).",
+            "Gunakan CPoint untuk koordinat, CSize untuk dimensi, dan CRect untuk batas persegi panjang. CRect juga punya helper seperti PtInRect(), IntersectRect(), dan NormalizeRect(). Untuk waktu, CTime mewakili waktu kalender, sedangkan CTimeSpan mewakili durasi. Karena itu, mengurangi dua CTime menghasilkan CTimeSpan, dan menambahkan durasi ke CTime menghasilkan waktu baru.",
         },
         {
           type: "table",
@@ -1001,7 +1001,7 @@ export const chapter3 = {
   status: "ready",
   estimatedMinutes: 65,
   summary:
-    "Memahami filosofi pemisahan data dan tampilan sebagai pola arsitektur inti MFC, peran CWinApp/CFrameWnd/CDocument/CView, siklus hidup Document Template SDI/MDI, mekanisme komunikasi antar-objek, hingga serialisasi biner lewat CArchive.",
+    "Di sini kamu akan melihat cara MFC memisahkan data dari tampilan, bagaimana CWinApp, CFrameWnd, CDocument, dan CView bekerja bersama, serta bagaimana template SDI/MDI, notifikasi antar-objek, dan CArchive menyatukan alurnya.",
   subChapters: [
     {
       id: "bab-3-1",
@@ -1010,12 +1010,12 @@ export const chapter3 = {
         {
           type: "paragraph",
           text:
-            "Arsitektur Document/View adalah kontribusi arsitektural paling signifikan dari MFC yang tidak dimiliki Win32 API murni. Filosofinya sederhana namun mendalam: data aplikasi (apa yang disimpan & dimanipulasi) harus dipisahkan secara tegas dari representasi visualnya (bagaimana data itu ditampilkan ke pengguna). CDocument bertanggung jawab PENUH atas data: menyimpannya di memori, memuat/menyimpannya dari/ke disk, dan menjaga konsistensinya. CView bertanggung jawab PENUH atas presentasi: menggambar data ke layar dan menangkap input pengguna yang berkaitan dengan presentasi tersebut.",
+            "Pegang prinsip Document/View ini: data dan cara menampilkannya punya tugas berbeda. CDocument mengelola data, termasuk perubahan dan penyimpanan. CView membaca data itu untuk menggambar layar dan menerima interaksi yang berkaitan dengan tampilannya. Pemisahan ini memudahkan kamu mengembangkan salah satu sisi tanpa mencampur semuanya dalam satu kelas.",
         },
         {
           type: "paragraph",
           text:
-            "Keuntungan arsitektural dari pemisahan ini baru terasa jelas ketika kebutuhan aplikasi berkembang: bayangkan aplikasi pengolah data yang awalnya hanya punya satu CView untuk menampilkan tabel data. Ketika kebutuhan baru muncul: misalnya menambahkan tampilan grafik chart dari data yang SAMA: developer cukup membuat CView BARU yang terhubung ke CDocument yang SAMA, tanpa perlu menyentuh satu baris pun logika penyimpanan/pemuatan data. Satu CDocument bisa memiliki BANYAK CView aktif secara bersamaan (multiple views of the same data), dan MFC menyediakan mekanisme notifikasi (UpdateAllViews) agar seluruh view tersebut tetap sinkron ketika data berubah dari view manapun.",
+            "Manfaatnya terasa saat kebutuhan berubah. Misalnya, aplikasi awalnya menampilkan data sebagai tabel, lalu kamu ingin menambahkan grafik. Buat CView baru yang membaca CDocument yang sama; logika penyimpanan dokumen tidak perlu ditulis ulang. Satu dokumen dapat memiliki beberapa view sekaligus, dan UpdateAllViews membantu memberi tahu semuanya ketika datanya berubah.",
         },
         {
           type: "list",
@@ -1138,12 +1138,12 @@ void CCatatanView::OnDraw(CDC* pDC)
         {
           type: "paragraph",
           text:
-            "Empat kelas ini bekerja sama sebagai sebuah 'kuartet' dalam setiap aplikasi Document/View MFC. CWinApp (dibahas tuntas di Bab 1) adalah konduktor keseluruhan: ia mendaftarkan Document Template pada InitInstance() yang menjadi 'resep' bagaimana Document, Frame, dan View saling terhubung. CFrameWnd adalah jendela bingkai (menu, toolbar, status bar) yang menjadi WADAH tempat CView ditampilkan; pada aplikasi SDI, satu CFrameWnd (biasanya diberi nama CMainFrame) cukup untuk seluruh aplikasi.",
+            "Dalam aplikasi Document/View, CWinApp, CFrameWnd, CDocument, dan CView bekerja sebagai satu tim. CWinApp mendaftarkan Document Template saat InitInstance(); template itu menjelaskan kelas dokumen, frame, dan view yang perlu dipasangkan. CFrameWnd menyediakan bingkai untuk menu, toolbar, dan status bar, sekaligus menampung CView. Pada aplikasi SDI, biasanya ada satu frame utama seperti CMainFrame.",
         },
         {
           type: "paragraph",
           text:
-            "Pada aplikasi MDI (Multiple Document Interface), strukturnya sedikit lebih kompleks: CMDIFrameWnd adalah jendela induk TINGKAT TERTINGGI yang menampung area kerja MDI client, sementara setiap dokumen yang dibuka mendapat CMDIChildWnd masing-masing: jendela child DI DALAM area kerja MDI client tersebut, dan setiap CMDIChildWnd barulah menampung satu CView yang terhubung ke satu CDocument spesifik. Jadi hierarkinya: CMDIFrameWnd (induk tunggal) -> banyak CMDIChildWnd (satu per dokumen terbuka) -> satu CView per child -> satu CDocument per child.",
+            "Pada aplikasi MDI, satu CMDIFrameWnd menjadi jendela induk dan menyediakan area kerja untuk jendela dokumen. Setiap dokumen yang dibuka biasanya mendapat CMDIChildWnd sendiri; di dalamnya ada CView yang terhubung ke CDocument terkait. Bayangkan susunannya sebagai satu jendela utama yang menampung beberapa jendela dokumen, masing-masing dengan tampilan dan datanya.",
         },
         {
           type: "table",
@@ -1354,12 +1354,12 @@ void CCatatanView::OnDraw(CDC* pDC)
         {
           type: "paragraph",
           text:
-            "CDocTemplate (dan dua turunannya: CSingleDocTemplate untuk SDI, CMultiDocTemplate untuk MDI) adalah 'resep' atau 'blueprint' yang memberi tahu framework MFC TIGA hal sekaligus: kelas CDocument mana yang harus dibuat, kelas CFrameWnd mana yang menjadi bingkainya, dan kelas CView mana yang akan ditampilkan di dalamnya. Resep ini didaftarkan SEKALI di CWinApp::InitInstance() lewat AddDocTemplate(), dan dari titik itu, framework bisa membuat kombinasi Document-Frame-View yang konsisten berulang kali tanpa Anda perlu menulis kode factory manual.",
+            "CDocTemplate adalah cetak biru yang memberi tahu MFC tiga kelas yang harus dipasangkan: CDocument untuk data, CFrameWnd untuk bingkai, dan CView untuk tampilan. CSingleDocTemplate dipakai untuk pola SDI, sedangkan CMultiDocTemplate untuk MDI. Daftarkan template sekali lewat AddDocTemplate() di CWinApp::InitInstance(); setelah itu framework dapat membuat pasangan objek tersebut tanpa factory buatan sendiri.",
         },
         {
           type: "paragraph",
           text:
-            "Keajaiban di balik AddDocTemplate() bergantung sepenuhnya pada mekanisme RUNTIME_CLASS() dan DECLARE_DYNCREATE yang dibahas di Bab 2: CDocTemplate menyimpan tiga CRuntimeClass* (bukan instance konkret), dan baru benar-benar memanggil CreateObject() pada masing-masing saat pengguna memilih File -> New atau File -> Open. Inilah contoh nyata mengapa sistem RTTI kustom MFC dirancang mampu membuat objek dinamis: tanpa itu, CDocTemplate tidak akan tahu CARA membuat instance CDocument/CView/CFrameWnd turunan Anda yang spesifik.",
+            "Di balik layar, template menyimpan descriptor CRuntimeClass, bukan objek yang sudah jadi. Saat kamu memilih File → New atau membuka dokumen, MFC memakai descriptor itu dan CreateObject() untuk membuat kelas yang didaftarkan. RUNTIME_CLASS dan DECLARE_DYNCREATE membuat proses ini mungkin; tanpa informasi tersebut, framework tidak tahu kelas turunan mana yang harus dibuat.",
         },
         {
           type: "table",
@@ -1455,12 +1455,12 @@ BOOL CMyApp::InitInstance()
         {
           type: "paragraph",
           text:
-            "Tiga fungsi ini membentuk siklus komunikasi dua-arah antara CView dan CDocument yang menjadi inti kerja arsitektur Document/View sehari-hari. GetDocument() adalah fungsi helper (digenerate otomatis oleh Wizard, biasanya inline di header) yang memberikan akses TYPE-SAFE dari sebuah CView ke CDocument pasangannya: alih-alih melakukan cast manual yang rawan error, GetDocument() mengembalikan pointer dengan tipe CDocument turunan Anda secara langsung.",
+            "GetDocument(), UpdateAllViews(), dan OnUpdate() membentuk pola komunikasi yang sering kamu pakai. GetDocument() biasanya dibuat oleh Wizard dan memberi CView akses ke dokumennya dengan tipe turunan yang tepat. Jadi kamu tidak perlu mengulang cast manual yang rawan salah.",
         },
         {
           type: "paragraph",
           text:
-            "Ketika data berubah (misalnya pengguna mengedit sesuatu lewat salah satu CView), konvensi arsitekturnya adalah: CView memanggil method pada CDocument untuk MENGUBAH data (bukan mengubah data secara langsung dari luar), lalu CDocument itu sendiri yang memanggil UpdateAllViews() untuk memberi tahu SEMUA CView yang terhubung (termasuk CView yang memicu perubahan tadi, kecuali di-exclude lewat parameter pSender) bahwa data telah berubah dan perlu digambar ulang. Setiap CView yang menerima notifikasi ini akan otomatis dipanggil method OnUpdate()-nya oleh framework, tempat Anda biasanya cukup memanggil Invalidate() untuk memicu WM_PAINT ulang.",
+            "Saat pengguna mengubah data dari sebuah CView, minta CDocument melakukan perubahan melalui metodenya. Setelah itu dokumen memanggil UpdateAllViews() agar view terkait tahu datanya berubah; parameter pSender bisa mengecualikan view yang memulai perubahan. Framework lalu memanggil OnUpdate() pada view penerima. Di sana, kamu biasanya memanggil Invalidate() supaya Windows menjadwalkan gambar ulang lewat WM_PAINT.",
         },
         {
           type: "table",
@@ -1582,12 +1582,12 @@ void CCatatanView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
         {
           type: "paragraph",
           text:
-            "CArchive adalah abstraksi stream biner MFC yang menjembatani objek CFile (representasi file fisik) dengan operator serialisasi objek C++. Satu objek CArchive hanya bisa beroperasi dalam SATU arah pada satu waktu: baik mode menyimpan (CArchive::store) ATAU mode memuat (CArchive::load), ditentukan saat konstruksi dan dicek lewat IsStoring()/IsLoading() di dalam fungsi Serialize() Anda.",
+            "CArchive menghubungkan CFile dengan operator baca-tulis data C++. Satu CArchive bekerja dalam satu arah pada satu waktu: menyimpan atau memuat. Mode itu ditentukan saat objek dibuat dan bisa kamu periksa lewat IsStoring() atau IsLoading() di dalam Serialize().",
         },
         {
           type: "paragraph",
           text:
-            "Pola standar penulisan Serialize() adalah: panggil dulu Serialize() dari base class (konvensi untuk mendukung inheritance data yang konsisten), lalu cek IsStoring(): jika TRUE, tulis setiap data member memakai operator<< (dalam urutan yang Anda tentukan); jika FALSE (berarti loading), baca kembali dalam URUTAN YANG SAMA PERSIS memakai operator>>. Urutan ini KRUSIAL: CArchive adalah stream sekuensial murni, tidak ada konsep 'nama field' seperti JSON/XML, sehingga kesalahan urutan baca/tulis akan menyebabkan data ter-korupsi secara diam-diam (silent corruption) tanpa error yang jelas.",
+            "Di Serialize(), panggil implementasi base class terlebih dahulu bila kelasmu mewarisi data yang perlu disimpan. Lalu, saat IsStoring() bernilai TRUE, tulis member dengan operator <<; saat memuat, baca memakai operator >> dalam urutan yang persis sama. CArchive adalah stream berurutan, bukan format bernama seperti JSON, jadi urutan yang berbeda bisa membuat data lama terbaca keliru tanpa pesan yang mudah dipahami.",
         },
         {
           type: "table",
@@ -1691,7 +1691,7 @@ export const chapter4 = {
   status: "ready",
   estimatedMinutes: 60,
   summary:
-    "Membedah pemetaan pesan MFC, bentuk pesan Windows dan notifikasi kontrol, serta perjalanan command melalui View, Document, Frame, dan Application.",
+    "Kita akan menelusuri cara Message Map menghubungkan pesan ke handler, membedakan pesan jendela, notifikasi kontrol, dan command, lalu mengikuti perjalanan command di aplikasi Document/View.",
   subChapters: [
     {
       id: "bab-4-1",
@@ -1700,12 +1700,12 @@ export const chapter4 = {
         {
           type: "paragraph",
           text:
-            "Windows menyampaikan event melalui Window Procedure berbasis C: sebuah HWND menerima nomor pesan beserta WPARAM dan LPARAM. C++ tidak memiliki mekanisme standar untuk menghubungkan nomor pesan runtime ke metode anggota. MFC menyediakan message map sebagai metadata statis per kelas yang menghubungkan tuple pesan (message, code, ID) dengan member function. Window Procedure MFC terlebih dahulu memberi kesempatan pada virtual hook seperti PreTranslateMessage dan WindowProc; pencarian handler message map hanya dilakukan ketika pesan mencapai dispatch normal.",
+            "Windows mengirim event sebagai pesan ke Window Procedure milik HWND, lengkap dengan nomor pesan, WPARAM, dan LPARAM. Nomor pesan itu tidak otomatis menunjuk metode anggota C++. Di sinilah Message Map MFC membantu: ia menghubungkan kombinasi pesan, kode notifikasi, atau ID dengan handler kelas. Sebelum pencarian handler normal, framework juga memberi kesempatan pada virtual hook seperti PreTranslateMessage dan WindowProc.",
         },
         {
           type: "paragraph",
           text:
-            "Message map bukan pengganti seluruh virtual function dan tidak membuat setiap handler menjadi virtual. Handler biasa dapat berupa fungsi anggota non-virtual; tabel message map menyimpan descriptor dan thunk yang meneruskan pemanggilan dengan signature yang sesuai. Ini menghindari satu virtual slot untuk setiap kemungkinan event pada setiap kelas, tetapi bukan berarti message map selalu lebih cepat: ia melakukan lookup saat dispatch dan merupakan mekanisme terpisah dari virtual dispatch C++.",
+            "Jangan samakan Message Map dengan virtual function. Handler yang didaftarkan lewat message map biasanya cukup menjadi fungsi anggota biasa. Tabel map menyimpan informasi dan penghubung untuk memanggilnya dengan signature yang sesuai. Cara ini menghindari virtual slot untuk setiap event, tetapi tidak otomatis lebih cepat: tetap ada pencarian saat dispatch, dan mekanismenya berbeda dari virtual dispatch C++.",
         },
         {
           type: "table",
@@ -1791,12 +1791,12 @@ void CMainFrame::OnFileRefresh()
         {
           type: "paragraph",
           text:
-            "Macro message map membentuk deklarasi dan definisi metadata kelas. DECLARE_MESSAGE_MAP() diletakkan di deklarasi kelas; BEGIN_MESSAGE_MAP(Kelas, KelasDasar) dan END_MESSAGE_MAP() membungkus daftar entry di satu translation unit .cpp. Macro ON_WM_PAINT, ON_COMMAND, ON_BN_CLICKED, dan lainnya mengisi descriptor yang sesuai dengan signature handler. Kelas dasar yang ditulis di BEGIN_MESSAGE_MAP harus benar-benar base class langsung agar rantai pencarian ke map induk tetap valid.",
+            "Makro message map punya pasangan tempat. Di file header, DECLARE_MESSAGE_MAP() mendeklarasikan map pada kelas. Di file .cpp, BEGIN_MESSAGE_MAP(Kelas, KelasDasar) dan END_MESSAGE_MAP() membungkus daftar handler seperti ON_WM_PAINT, ON_COMMAND, atau ON_BN_CLICKED. Sebutkan base class langsung yang benar supaya pencarian bisa diteruskan ke map induk.",
         },
         {
           type: "paragraph",
           text:
-            "Makro tersebut memerlukan deklarasi handler di kelas: biasanya diberi anotasi afx_msg untuk keterbacaan dan dukungan tooling Class Wizard. afx_msg sendiri bukan keyword compiler dan tidak mengubah calling convention. IMPLEMENT_DYNAMIC/DECLARE_DYNAMIC berkaitan dengan runtime class information; keduanya bukan prasyarat umum untuk setiap message map.",
+            "Deklarasikan fungsi handler di kelas, biasanya dengan anotasi afx_msg agar mudah dikenali oleh pembaca dan tooling lama seperti Class Wizard. afx_msg bukan keyword khusus compiler dan tidak mengubah cara fungsi dipanggil. DECLARE_DYNAMIC dan IMPLEMENT_DYNAMIC mengatur informasi tipe runtime; keduanya bukan syarat untuk setiap message map.",
         },
         {
           type: "table",
@@ -1886,7 +1886,7 @@ void CCalcDlg::OnUpdateCalculate(CCmdUI* pCmdUI)
         {
           type: "paragraph",
           text:
-            "Ketiganya dapat dikirim melalui infrastruktur pesan Windows, tetapi makna dan jalur dispatch-nya berbeda. Window message seperti WM_PAINT atau WM_LBUTTONDOWN ditujukan ke sebuah HWND. Control notification seperti BN_CLICKED atau EN_CHANGE dikirim kontrol child kepada parent dan biasanya dikemas sebagai WM_COMMAND dengan control ID serta notification code. Command message seperti ID_FILE_SAVE juga menggunakan WM_COMMAND, tetapi mewakili aksi aplikasi dari menu, toolbar, accelerator, atau kontrol: MFC dapat merutekannya melalui objek command target.",
+            "Tiga jenis event ini sama-sama memakai infrastruktur pesan Windows, tetapi sumber dan tujuannya berbeda. WM_PAINT dan WM_LBUTTONDOWN ditujukan ke HWND. BN_CLICKED atau EN_CHANGE dikirim kontrol child ke parent, biasanya lewat WM_COMMAND bersama control ID dan kode notifikasi. ID_FILE_SAVE juga memakai WM_COMMAND, tetapi mewakili aksi aplikasi dari menu, toolbar, accelerator, atau kontrol dan bisa masuk ke Command Routing MFC.",
         },
         {
           type: "table",
@@ -1969,12 +1969,12 @@ void CMainDlg::OnInputChanged()
         {
           type: "paragraph",
           text:
-            "Command routing adalah pencarian handler untuk command tingkat aplikasi. Dalam pola Document/View MFC, command dari UI biasanya mulai ditawarkan kepada View aktif, lalu Document, Frame, dan Application. Setiap command target memeriksa message map-nya; jika tidak menangani command, pencarian berlanjut. Urutan efektif dapat dipengaruhi kelas turunan, parent chain, active view, serta override OnCmdMsg, sehingga anggap urutan tersebut sebagai pola standar Document/View, bukan aturan universal untuk semua jenis pesan.",
+            "Command Routing membantu MFC menemukan siapa yang menangani aksi aplikasi. Dalam pola Document/View, command biasanya ditawarkan ke View aktif, lalu Document, Frame, dan Application. Tiap command target memeriksa message map-nya; kalau tidak cocok, pencarian berlanjut. Detailnya bisa berubah karena kelas turunan, parent chain, active view, atau override OnCmdMsg, jadi anggap ini sebagai pola umum, bukan aturan untuk semua pesan.",
         },
         {
           type: "paragraph",
           text:
-            "Window message seperti WM_PAINT bukan command dan tidak mengikuti rantai View–Document–Frame–Application. Command UI update juga bagian dari siklus command: framework mengirim pembaruan sebelum menu/toolbar ditampilkan agar handler ON_UPDATE_COMMAND_UI dapat mengaktifkan, menonaktifkan, atau mencentang item berdasarkan keadaan dokumen.",
+            "WM_PAINT adalah pesan jendela, bukan command, jadi ia tidak berjalan melalui rantai View–Document–Frame–Application. Ada juga pembaruan status command UI: sebelum menu atau toolbar ditampilkan, framework dapat memanggil ON_UPDATE_COMMAND_UI agar kamu mengaktifkan, menonaktifkan, atau mencentang item sesuai keadaan dokumen.",
         },
         {
           type: "table",
