@@ -36,15 +36,15 @@ export const chapter12 = {
   status: "ready",
   estimatedMinutes: 100,
   summary:
-    "Mengelola file biner/teks dan buffer memori, memilih file melalui dialog Windows, menelusuri direktori, menyimpan preferensi di Registry, serta bertukar data melalui Clipboard dan file drop.",
+    "Kamu akan membaca dan menulis file, memilih berkas lewat dialog, menyimpan preferensi di Registry, serta bertukar data melalui Clipboard dan drag-and-drop.",
   subChapters: [
     lesson({
       id: "bab-12-1",
       title: "12.1 CFile, CStdioFile, CMemFile & Error Handling",
       explanation: [
-        "CFile adalah wrapper MFC di atas HANDLE file Win32. Open menerima kombinasi modeCreate, modeRead, modeWrite, shareDenyWrite, typeBinary/typeText, dan flag lain; kombinasi tersebut menentukan apakah file dibuat, dipotong, dibaca, ditulis, serta bagaimana proses lain boleh membuka file. Read dan Write bekerja pada byte sehingga format record biner harus menetapkan ukuran dan urutan field secara eksplisit. Gunakan tipe berukuran tetap dan jangan menulis raw struct yang memiliki pointer, padding tak terkendali, CString, atau layout yang berbeda antar-build.",
-        "CStdioFile mewarisi CFile tetapi menyediakan operasi berorientasi teks seperti ReadString dan WriteString. Ia cocok untuk format baris yang dapat dibaca manusia, tetapi bukan pengganti parser: validasi jumlah kolom, encoding, baris kosong, dan newline tetap menjadi tanggung jawab aplikasi. CMemFile menjalankan antarmuka CFile pada buffer memori sehingga kode serialisasi yang sama dapat bekerja dengan file maupun data sementara; kapasitas buffer dan ownership harus dibatasi untuk input besar.",
-        "Pada MFC Visual C++ 2010, file error lazim dilaporkan melalui CFileException* dan macro TRY/CATCH/END_CATCH. Exception pointer yang ditangkap harus dihapus dengan Delete() setelah pesan dipakai. Periksa pula nilai byte hasil Read; file yang terpotong tidak boleh dianggap sebagai record lengkap. Simpan versi format, panjang, dan checksum bila data harus bertahan lintas versi aplikasi.",
+        "CFile membungkus HANDLE file Win32. Saat memanggil Open(), kamu memilih flag seperti modeCreate, modeRead, modeWrite, atau shareDenyWrite untuk menentukan cara file dibuka dan apakah proses lain boleh mengaksesnya. Read() dan Write() bekerja pada byte. Kalau menyimpan data biner, tentukan ukuran serta urutan field dan gunakan tipe berukuran tetap. Hindari menulis struct mentah yang berisi pointer, padding, atau CString karena layout-nya bisa berbeda antar-build.",
+        "Untuk file teks, CStdioFile menyediakan ReadString() dan WriteString(). Kamu tetap perlu memvalidasi format baris, jumlah kolom, encoding, dan newline. CMemFile memakai buffer memori dengan antarmuka mirip CFile, jadi bisa dipakai saat serialisasi ke file maupun data sementara. Batasi ukuran buffer dan jelaskan siapa yang memilikinya, terutama untuk input besar.",
+        "Di Visual C++ 2010, error file sering dilaporkan sebagai CFileException*. Setelah menangkap exception, gunakan informasinya lalu panggil Delete(). Periksa jumlah byte yang benar-benar dibaca; jangan menganggap file terpotong sebagai record lengkap. Untuk format yang akan dipakai lama, simpan versi dan panjang data, serta pertimbangkan checksum.",
       ],
       rows: [
         ["CFile::Open", "BOOL Open(LPCTSTR path, UINT flags, CFileException* error = NULL)", "BOOL", "Membuka file sesuai mode akses, mode sharing, dan tipe data yang dipilih."],
@@ -164,8 +164,8 @@ BOOL CFileSamples::TestMemoryFile(CString& result)
       id: "bab-12-2",
       title: "12.2 CFileDialog & Penelusuran Direktori dengan CFileFind",
       explanation: [
-        "CFileDialog membungkus dialog Open/Save Windows dan mengembalikan path yang dipilih pengguna, bukan file handle permanen. Konstruktor menerima arah operasi, ekstensi default, flag OFN, filter, dan parent window. Filter berisi pasangan label/pola dengan pemisah nul; OFN_FILEMUSTEXIST cocok untuk membuka, sedangkan OFN_OVERWRITEPROMPT mencegah penyimpanan tanpa konfirmasi penimpaan. Setelah IDOK, validasi ekstensi dan kebijakan akses tetap perlu dilakukan oleh aplikasi.",
-        "CFileFind menelusuri pola wildcard dengan FindFile lalu FindNextFile. Setiap hasil memiliki atribut yang dapat diuji dengan IsDirectory dan IsDots; entry '.' dan '..' harus dilewati, dan directory recursion perlu mencegah junction/reparse-point loop bila aplikasi mengikutinya. CFileFind menutup handle pencarian pada Close atau destructor. Path dari pengguna sebaiknya tetap diproses dengan API filesystem, bukan dibangun dengan asumsi panjang MAX_PATH.",
+        "CFileDialog membuka dialog standar Windows untuk memilih file. Hasilnya adalah path, bukan file handle yang terus terbuka. Atur ekstensi, filter, flag, dan parent window sesuai kebutuhan. Gunakan OFN_FILEMUSTEXIST saat membuka file dan OFN_OVERWRITEPROMPT saat menyimpan agar pengguna diminta konfirmasi sebelum menimpa file. Setelah pengguna memilih, aplikasi tetap perlu memeriksa ekstensi dan hak akses.",
+        "Untuk mencari file, CFileFind memakai FindFile() lalu FindNextFile(). Periksa apakah hasilnya direktori atau entri khusus `.` dan `..` sebelum diproses. Jika kamu menelusuri subdirektori, waspadai junction atau reparse point yang dapat membuat pencarian berputar. Tutup handle dengan Close() atau biarkan destructor bekerja. Jangan menganggap semua path muat dalam batas MAX_PATH.",
       ],
       rows: [
         ["CFileDialog", "CFileDialog(BOOL open, LPCTSTR ext, LPCTSTR name, DWORD flags, LPCTSTR filter, CWnd* parent)", "object", "Membuat dialog file Open/Save; open=TRUE berarti Open."],
@@ -244,9 +244,9 @@ BOOL CFilePicker::ListFiles(LPCTSTR folder, CStringArray& paths)
       id: "bab-12-3",
       title: "12.3 Registry, Clipboard Unicode & File Drag-and-Drop",
       explanation: [
-        "CWinApp menyediakan WriteProfileInt/String dan GetProfileInt/String untuk preferensi aplikasi. Setelah SetRegistryKey menetapkan vendor, MFC memetakan profile API ke lokasi Registry aplikasi; simpan nama section dan key yang stabil, berikan default yang masuk akal, dan hindari menaruh data rahasia tanpa perlindungan. CRegKey dari ATL (atlbase.h) memberi kontrol lebih langsung atas subkey, tipe nilai, dan error code HRESULT; tutup key yang dibuka dan jangan mencampur ownership handle.",
-        "Clipboard adalah resource global sementara. Aplikasi harus OpenClipboard, EmptyClipboard, alokasikan blok GMEM_MOVEABLE, menyalin teks null-terminated, lalu SetClipboardData. Setelah SetClipboardData sukses, ownership HGLOBAL berpindah ke sistem dan aplikasi tidak boleh membebaskannya. CF_UNICODETEXT memerlukan buffer UTF-16. Selalu panggil CloseClipboard meski terjadi kegagalan pada tahap antara.",
-        "File drag-and-drop memakai HDROP yang dikirim oleh WM_DROPFILES setelah window memanggil DragAcceptFiles(TRUE). DragQueryFile mengambil jumlah dan path satu per satu; DragFinish wajib dipanggil tepat sekali untuk melepas data drop. Dalam aplikasi MFC, ON_WM_DROPFILES memetakan notifikasi ke handler CWnd. Perlakukan seluruh path sebagai input eksternal dan tangani path yang tidak ada atau tidak dapat diakses.",
+        "Untuk preferensi aplikasi, CWinApp punya WriteProfileInt/String() dan GetProfileInt/String(). Setelah SetRegistryKey() menetapkan nama vendor, MFC menyimpan profile tersebut di Registry. Gunakan nama section dan key yang stabil serta nilai default yang masuk akal. Jangan simpan rahasia tanpa perlindungan. CRegKey dari ATL memberi kontrol lebih langsung; tutup key yang kamu buka dan jaga ownership handle tetap jelas.",
+        "Clipboard adalah tempat bersama yang dikelola Windows. Buka dengan OpenClipboard(), kosongkan bila perlu, lalu siapkan blok GMEM_MOVEABLE berisi teks dan kirim lewat SetClipboardData(). Setelah berhasil, ownership HGLOBAL pindah ke Windows, jadi jangan dibebaskan lagi oleh aplikasi. CF_UNICODETEXT membutuhkan teks UTF-16. Tutup clipboard dengan CloseClipboard() pada semua jalur.",
+        "Windows mengirim HDROP melalui WM_DROPFILES setelah kamu memanggil DragAcceptFiles(TRUE). Gunakan DragQueryFile() untuk membaca jumlah dan path, lalu panggil DragFinish() tepat sekali untuk melepas data drop. Di MFC, ON_WM_DROPFILES menghubungkan pesan ke handler. Perlakukan path sebagai input dari luar: file bisa saja hilang atau tidak dapat diakses.",
       ],
       rows: [
         ["CWinApp::SetRegistryKey", "void SetRegistryKey(LPCTSTR companyName)", "void", "Memilih root perusahaan untuk profile settings MFC."],
@@ -390,15 +390,15 @@ export const chapter13 = {
   status: "ready",
   estimatedMinutes: 105,
   summary:
-    "Memilih worker atau UI thread, mengomunikasikan hasil ke UI dengan aman, dan melindungi state bersama menggunakan primitive sinkronisasi MFC.",
+    "Kita akan memisahkan pekerjaan latar dari UI, mengirim hasil dengan aman, lalu memilih primitive sinkronisasi yang tepat untuk data bersama.",
   subChapters: [
     lesson({
       id: "bab-13-1",
       title: "13.1 Worker Thread, UI Thread & PostMessage yang Aman",
       explanation: [
-        "Worker thread MFC dibuat dari fungsi UINT MyThreadProc(LPVOID) melalui AfxBeginThread. Ia cocok untuk komputasi, I/O, atau pekerjaan latar belakang yang tidak memerlukan message pump. UI thread turunan CWinThread menjalankan message loop sendiri dan menerima input/window messages; buat kelas UI thread dengan DECLARE_DYNCREATE/IMPLEMENT_DYNCREATE dan override InitInstance untuk menyiapkan thread-specific window. Jangan menjalankan operasi panjang pada UI thread karena ia menghentikan pemrosesan input dan paint.",
-        "Handle HWND bersifat lintas-thread, tetapi wrapper CWnd* tidak aman untuk dipakai sebagai proxy UI lintas-thread. MFC menyimpan handle maps per thread; wrapper sementara yang ditemukan dari thread pekerja dapat berbeda atau tidak ada. Karena itu worker tidak boleh memanggil SetPos/SetWindowText langsung pada CWnd. Kirim data kecil lewat ::PostMessage ke HWND UI, petakan WM_APP + offset dengan ON_MESSAGE, lalu ubah kontrol dari handler yang berjalan pada UI thread.",
-        "Lifetime context dan target window harus eksplisit. Context heap yang diberikan ke AfxBeginThread dimiliki thread sampai selesai; thread membebaskannya pada semua jalur keluar. Untuk penghentian bersih, kirim sinyal CEvent dan tunggu thread sebelum menghancurkan event atau dialog. Jangan mem-post pointer ke stack lokal atau menganggap PostMessage menjamin handler akan dijalankan setelah HWND ditutup.",
+        "Worker thread cocok untuk komputasi atau I/O di belakang layar dan bisa dimulai dengan AfxBeginThread(MyThreadProc, ...). Ia tidak punya message pump untuk UI. Sebaliknya, UI thread turunan CWinThread dapat memiliki message loop sendiri. Jangan letakkan pekerjaan lama di UI thread karena jendela akan berhenti merespons input dan paint.",
+        "Jangan memanggil kontrol lewat CWnd* dari worker thread. MFC menyimpan handle map per thread, sehingga wrapper CWnd di thread lain belum tentu valid. Cara aman: kirim data lewat ::PostMessage ke HWND milik UI, petakan pesan WM_APP dengan ON_MESSAGE, lalu ubah kontrol di handler UI thread.",
+        "Tentukan lifetime context dan target window dengan jelas. Data heap yang diberikan ke AfxBeginThread harus dibebaskan thread pada semua jalur selesai. Untuk berhenti dengan rapi, beri sinyal lewat CEvent, tunggu thread, baru hancurkan event atau dialog. Jangan mem-post pointer ke variabel stack yang mungkin sudah hilang saat pesan diproses.",
       ],
       rows: [
         ["AfxBeginThread worker", "CWinThread* AfxBeginThread(AFX_THREADPROC proc, LPVOID param, int priority, UINT stack, DWORD flags, LPSECURITY_ATTRIBUTES security)", "CWinThread*", "Membuat worker; flags CREATE_SUSPENDED memungkinkan konfigurasi sebelum ResumeThread."],
@@ -566,9 +566,9 @@ CWinThread* StartUiMonitorThread()
       id: "bab-13-2",
       title: "13.2 CCriticalSection, CSingleLock, CMutex & CSemaphore",
       explanation: [
-        "CCriticalSection melindungi bagian kode dalam satu proses dan memiliki biaya rendah ketika kontensi kecil. CSingleLock mengadaptasi CSyncObject menjadi pola RAII: constructor dapat langsung mengambil lock, destructor melepas lock bila masih dimiliki, dan Unlock memungkinkan pelepasan eksplisit. Batasi scope lock; jangan menunggu I/O, memanggil callback yang tidak diketahui, atau mengirim synchronous UI message ketika lock ditahan karena dapat menciptakan deadlock.",
-        "CMutex menyediakan mutual exclusion lintas-thread maupun lintas-proses bila dibuat dengan nama yang sama. Nama kernel object dan hak akses menjadi bagian kontrak proses; pemilik mutex yang mati dapat membuat WAIT_ABANDONED, sehingga state yang dilindungi harus diverifikasi. CSemaphore menyimpan counter resource: thread mengambil satu slot ketika Wait berhasil dan melepasnya dengan Unlock; nilai initial/max harus mencerminkan jumlah resource nyata agar tidak terjadi underflow logis atau over-release.",
-        "CSyncObject menyatukan primitive tersebut melalui Lock/Unlock dan CSingleLock. Lock dapat gagal karena timeout atau abandoned state; kode harus membedakan hasil, bukan menganggap setiap return sebagai izin aman untuk masuk critical section. Pilih primitive sesuai semantik: critical section untuk exclusion lokal, mutex untuk resource bernama antarproses, semaphore untuk N slot, bukan untuk mengirim sinyal stop.",
+        "CCriticalSection melindungi data yang dipakai beberapa thread dalam satu proses. CSingleLock membungkus lock dengan pola RAII: constructor mengambil lock dan destructor melepasnya bila masih dimiliki. Buat scope lock sesingkat mungkin. Jangan menunggu I/O, memanggil callback yang belum kamu kenal, atau mengirim pesan UI synchronous saat lock masih dipegang; kombinasi itu bisa membuat deadlock.",
+        "CMutex bisa mengatur akses antar-thread dan antar-proses bila proses memakai nama objek yang sama. Jika pemilik mutex berhenti secara tidak normal, hasil WAIT_ABANDONED berarti data yang dilindungi perlu diperiksa. CSemaphore membatasi jumlah pemakai resource dengan counter. Atur nilai awal dan maksimum sesuai kapasitas nyata agar aplikasi tidak melepas slot lebih banyak daripada yang tersedia.",
+        "CSyncObject menyediakan pola Lock/Unlock yang dipakai berbagai objek sinkronisasi. Periksa hasil Lock(): timeout atau abandoned state bukan izin aman untuk langsung masuk ke bagian kritis. Pilih alat sesuai tujuan: CCriticalSection untuk penguncian lokal, CMutex untuk sinkronisasi bernama antarproses, dan CSemaphore untuk beberapa slot resource.",
       ],
       rows: [
         ["CCriticalSection", "void Lock(); BOOL Unlock()", "void / BOOL", "Mutual exclusion intra-process dengan lock/unlock cepat."],
@@ -634,9 +634,9 @@ BOOL CSharedCounter::UseOneWorkerSlot()
       id: "bab-13-3",
       title: "13.3 CEvent, Pembatalan & Lifecycle Thread yang Bersih",
       explanation: [
-        "CEvent membungkus event kernel untuk menyampaikan sinyal, bukan mengirim data. Manual-reset event tetap signaled sampai ResetEvent sehingga beberapa waiter dapat bangun; auto-reset event biasanya melepas satu waiter lalu kembali nonsignaled. Worker dapat memeriksa event stop secara berkala atau menunggu event dengan timeout pendek agar bisa merespons pembatalan tanpa polling agresif.",
-        "Lifecycle yang aman mempunyai pemilik jelas untuk thread object, context, dan synchronization handle. AfxBeginThread dalam mode suspended memberi pemanggil kesempatan mengatur m_bAutoDelete; setelah itu ResumeThread memulai eksekusi. Saat menutup aplikasi, tandai event stop, tunggu thread selesai, lalu lepaskan CWinThread dan object yang dipakai context. Thread tidak boleh menyentuh resource setelah pemiliknya dihancurkan.",
-        "UI thread turunan CWinThread tetap harus berkomunikasi menggunakan message yang dipost ke window/thread queue; ia bukan jalan pintas untuk mengakses kontrol dari worker. Gunakan PostThreadMessage hanya setelah thread memiliki queue, dan gunakan PostMessage ke HWND untuk notifikasi yang harus diproses handler window. Jangan kirim pointer ke object stack kecuali lifetime dan sinkronisasinya dijamin hingga penerima selesai.",
+        "CEvent memberi sinyal antar-thread; ia tidak membawa data. Manual-reset event tetap aktif sampai ResetEvent(), sehingga beberapa thread bisa terbangun. Auto-reset biasanya membangunkan satu waiter lalu kembali nonaktif. Worker bisa menunggu event stop dengan timeout agar dapat dibatalkan tanpa polling terus-menerus.",
+        "Pastikan ada pemilik yang jelas untuk thread object, context, dan handle sinkronisasi. Kalau AfxBeginThread dimulai dalam keadaan suspended, atur m_bAutoDelete sebelum ResumeThread(). Saat aplikasi ditutup, beri sinyal stop, tunggu thread selesai, lalu lepaskan objek yang dipakainya. Thread tidak boleh menyentuh resource setelah pemiliknya dihancurkan.",
+        "UI thread tetap berkomunikasi melalui message queue; membuat thread UI bukan alasan untuk mengakses kontrol milik thread lain. PostThreadMessage() baru bisa dipakai setelah queue tersedia. Untuk memberi tahu window tertentu, kirim PostMessage() ke HWND-nya. Jangan kirim pointer ke objek stack kecuali lifetime dan sinkronisasinya benar-benar terjamin.",
       ],
       rows: [
         ["CEvent", "CEvent(BOOL manualReset = FALSE, BOOL initialState = FALSE, LPCTSTR name = NULL)", "object", "Membuat event manual/auto-reset untuk sinyal antar-thread."],
@@ -746,15 +746,15 @@ export const chapter14 = {
   status: "ready",
   estimatedMinutes: 105,
   summary:
-    "Menginisialisasi WinSock, membandingkan model socket MFC, membingkai pesan TCP/UDP, dan mengakses database ODBC dengan CDatabase/CRecordset.",
+    "Di sini kamu akan menyiapkan WinSock, memahami socket TCP dan UDP, lalu menghubungkan aplikasi ke database lewat ODBC.",
   subChapters: [
     lesson({
       id: "bab-14-1",
       title: "14.1 AfxSocketInit & State Machine CAsyncSocket",
       explanation: [
-        "Sebelum kelas socket MFC dipakai, aplikasi harus memanggil AfxSocketInit pada InitInstance. Fungsi ini menyiapkan WinSock versi yang dibutuhkan MFC; bila gagal, jangan lanjut membuat socket. CAsyncSocket menghubungkan socket non-blocking dengan mekanisme event notification. Windows mengirim notifikasi ke message pump MFC, lalu virtual callback OnAccept, OnConnect, OnReceive, OnSend, atau OnClose berjalan pada thread yang mengelola socket.",
-        "Server membuat socket, mengikat port dengan Bind, masuk state Listen, lalu menangani OnAccept dan menerima koneksi ke object socket terpisah. Client memanggil Create dan Connect; OnConnect melaporkan keberhasilan/kegagalan. OnReceive hanya memberi tahu bahwa data tersedia, bukan satu pesan aplikasi utuh. Receive dapat mengembalikan lebih sedikit byte daripada diminta atau WSAEWOULDBLOCK; protokol perlu buffer per koneksi, framing length/delimiter, dan loop yang menghormati kondisi non-blocking.",
-        "CAsyncSocket cocok untuk aplikasi event-driven yang ingin tetap responsif pada satu message loop, tetapi callback harus singkat dan tidak boleh memblokir UI. Bila handler melakukan parsing besar, salin data lalu delegasikan komputasi. Socket ditutup melalui Close dan callback OnClose menjadi kesempatan membersihkan state. Koneksi jaringan adalah input tidak tepercaya: validasi ukuran dan state sebelum mengalokasikan buffer.",
+        "Panggil AfxSocketInit() di InitInstance() sebelum membuat socket. Fungsi ini menyiapkan WinSock; kalau gagal, hentikan inisialisasi daripada meneruskan dengan socket yang tidak siap. CAsyncSocket memakai pola non-blocking dan event-driven. Message pump MFC memanggil callback seperti OnAccept, OnConnect, OnReceive, OnSend, dan OnClose saat event terjadi.",
+        "Alur server biasanya Create(), Bind(), Listen(), lalu menerima koneksi lewat OnAccept() dan Accept(). Client membuat socket lalu Connect(). OnReceive() hanya memberi tahu bahwa data tersedia, bukan berarti satu pesan lengkap sudah datang. Receive() bisa memberi byte lebih sedikit dari permintaan atau WSAEWOULDBLOCK. Siapkan buffer per koneksi dan aturan framing, misalnya panjang pesan atau delimiter.",
+        "CAsyncSocket cocok saat aplikasi harus tetap responsif dalam satu message loop. Jaga callback tetap singkat dan jangan menahan UI. Jika parsing memakan waktu, salin data lalu proses di tempat lain. Tutup socket dengan Close() dan bersihkan state di OnClose(). Selalu validasi ukuran serta isi data jaringan sebelum mengalokasikan buffer.",
       ],
       rows: [
         ["AfxSocketInit", "BOOL AfxSocketInit(WSADATA* data = NULL)", "BOOL", "Memulai dukungan WinSock MFC; periksa hasilnya di InitInstance."],
@@ -873,9 +873,9 @@ void CListenSocket::OnAccept(int errorCode)
       id: "bab-14-2",
       title: "14.2 CSocket, CSocketFile & CArchive untuk TCP",
       explanation: [
-        "CSocket mewarisi CAsyncSocket tetapi menyediakan API operasi synchronous yang menunggu kondisi socket sambil memompa pesan MFC tertentu. Pola sederhana adalah server Create/Listen/Accept, client Create/Connect, lalu keduanya menggunakan Send/Receive. Operasi blocking tetap dapat membuat UI terasa tertahan dan memiliki reentrancy; jalankan sesi komunikasi pada worker thread atau desain aplikasi agar UI tidak melakukan protokol berlama-lama.",
-        "CSocketFile mengadaptasi socket menjadi CFile, sehingga CArchive dapat menserialisasi tipe MFC seperti CString melalui operator << dan >>. Archive memberi framing panjang untuk objek yang diserialisasi, tetapi aplikasi tetap harus menentukan batas pesan, urutan request/response, versi protokol, timeout, dan perilaku disconnect. Gunakan pasangan archive load/store yang hidup lebih singkat daripada socket dan Flush archive output sebelum menunggu balasan.",
-        "Satu koneksi TCP adalah stream, bukan kumpulan paket. CArchive membaca jumlah byte yang diperlukan untuk objek serialized, tetapi dua peer harus menyepakati format dan schema. Tangani CSocketException/CArchiveException dan tutup archive/file/socket pada urutan yang benar. Jangan mempercayai ukuran payload dari peer sebelum mengalokasikan memori atau mengubahnya menjadi object aplikasi.",
+        "CSocket memberi API synchronous di atas CAsyncSocket. Server bisa Create(), Listen(), dan Accept(); client Create() lalu Connect(). Keduanya kemudian memakai Send() dan Receive(). Panggilan synchronous dapat menahan UI atau memicu reentrancy, jadi jalankan komunikasi lama di worker thread atau pastikan UI tidak terjebak menunggu jaringan.",
+        "CSocketFile membuat socket terlihat seperti CFile, sehingga CArchive bisa membaca dan menulis tipe MFC seperti CString. Namun, aplikasi tetap perlu menyepakati batas pesan, urutan request/response, versi protokol, timeout, dan apa yang terjadi saat koneksi putus. Flush output sebelum menunggu balasan, dan atur urutan penutupan archive, file, lalu socket.",
+        "TCP adalah stream byte, bukan kumpulan pesan yang batasnya selalu sama dengan paket jaringan. Kedua sisi harus sepakat pada format data. Tangani CSocketException dan CArchiveException, lalu tutup objek dalam urutan yang benar. Jangan percaya ukuran payload dari peer sebelum memeriksa batasnya dan mengalokasikan memori.",
       ],
       rows: [
         ["CSocket::Create", "BOOL Create(UINT port = 0, int type = SOCK_STREAM, long events = defaultEvents, LPCTSTR address = NULL)", "BOOL", "Membuat socket untuk operasi client/server."],
@@ -967,9 +967,9 @@ BOOL CTcpArchiveSample::ReceiveOneMessage(UINT port, CString& text)
       id: "bab-14-3",
       title: "14.3 Datagram UDP dengan SendTo & ReceiveFrom",
       explanation: [
-        "UDP mempertahankan batas datagram dan tidak membangun koneksi stream. Socket dibuat dengan SOCK_DGRAM, lalu SendTo mengirim satu datagram ke alamat/port tujuan dan ReceiveFrom mengembalikan satu datagram beserta alamat pengirim. Tidak ada jaminan delivery, urutan, atau duplikasi; aplikasi yang memerlukan reliability harus menerapkan acknowledgment, timeout, sequence number, dan retry atau memilih TCP.",
-        "Payload maksimum praktis bergantung pada jalur jaringan dan MTU; datagram besar dapat terfragmentasi dan hilang seluruhnya bila salah satu fragmen tidak tiba. Batasi ukuran payload, validasi alamat sumber, dan jangan memperlakukan datagram sebagai string null-terminated kecuali protokol memang menambahkan terminator. CAsyncSocket UDP dapat melaporkan FD_READ melalui OnReceive pada message pump.",
-        "Untuk broadcast/multicast dibutuhkan konfigurasi socket/adapter tambahan dan kebijakan keamanan yang sesuai. SendTo/ReceiveFrom mengembalikan jumlah byte atau SOCKET_ERROR; error WSAEWOULDBLOCK pada socket asynchronous berarti belum ada data, bukan kegagalan permanen. Setelah selesai, panggil Close dan batasi lifetime socket pada pemiliknya.",
+        "UDP mengirim datagram tanpa membangun koneksi stream. Buat socket SOCK_DGRAM, lalu SendTo() mengirim satu datagram dan ReceiveFrom() menerima satu beserta alamat pengirim. UDP tidak menjamin data sampai, urut, atau hanya diterima sekali. Kalau aplikasi butuh keandalan, tambahkan acknowledgement, timeout, nomor urut, dan retry, atau gunakan TCP.",
+        "Ukuran datagram aman bergantung pada jaringan dan MTU. Datagram besar bisa terpecah dan gagal seluruhnya jika satu fragmen hilang. Batasi ukuran, periksa alamat pengirim, dan jangan menganggap payload selalu string dengan null terminator. Pada CAsyncSocket, FD_READ dapat memicu OnReceive() ketika data tersedia.",
+        "Broadcast dan multicast membutuhkan pengaturan socket tambahan. SendTo() dan ReceiveFrom() mengembalikan jumlah byte atau SOCKET_ERROR. WSAEWOULDBLOCK pada socket asynchronous biasanya berarti data belum siap, bukan kegagalan permanen. Setelah selesai, panggil Close() dan pastikan pemilik socket mengatur lifetime-nya.",
       ],
       rows: [
         ["CAsyncSocket::Create", "BOOL Create(UINT port, int type, long events, LPCTSTR address = NULL)", "BOOL", "Untuk UDP, gunakan SOCK_DGRAM dan event FD_READ yang diperlukan."],
@@ -1047,15 +1047,15 @@ const databaseLessons = {
   status: "ready",
   estimatedMinutes: 110,
   summary:
-    "Membuka koneksi ODBC DSN atau DSN-less, memetakan kolom recordset dengan RFX, melakukan CRUD, dan mengelola transaksi database.",
+    "Kamu akan membuka koneksi ODBC, mengikat kolom melalui RFX, menjalankan operasi CRUD, dan mengamankan perubahan dengan transaksi.",
   subChapters: [
     lesson({
       id: "bab-14-4",
       title: "14.4 CDatabase, DSN & OpenEx",
       explanation: [
-        "MFC ODBC berada di lapisan CDatabase/CRecordset dan membutuhkan ODBC driver yang cocok pada mesin target. DSN menyimpan konfigurasi driver/server di ODBC Data Source Administrator; connection string DSN-less menyebut driver dan endpoint langsung. CDatabase::OpenEx dapat menampilkan dialog driver kecuali CDatabase::noOdbcDialog diberikan, sehingga aplikasi unattended sebaiknya menyediakan konfigurasi eksplisit dan melaporkan CDBException bila koneksi gagal.",
-        "CDatabase memiliki koneksi yang dipakai recordset terkait. Buka satu koneksi dan gunakan kembali selama operasi yang saling terkait; tutup recordset sebelum koneksi. Jangan menaruh password database di source code atau backup proyek. Connection pooling, kredensial, trust mode, TLS, driver 32/64-bit, serta hak minimum merupakan keputusan deployment yang harus sesuai database sebenarnya.",
-        "OpenEx bukan validasi schema atau query. Periksa IsOpen setelah pemanggilan, pertahankan ownership koneksi, dan tutup dengan Close atau destructor. ODBC SQL/driver dapat berbeda, sehingga uji connection string pada lingkungan deployment yang sama. Gunakan parameterisasi melalui recordset/statement yang mendukungnya dan jangan menggabungkan input pengguna mentah ke SQL.",
+        "ODBC MFC memakai CDatabase dan CRecordset serta membutuhkan driver yang tersedia di komputer tujuan. DSN menyimpan pengaturan koneksi di ODBC Data Source Administrator; connection string tanpa DSN menyebut driver dan alamat server langsung. CDatabase::OpenEx() bisa menampilkan dialog driver, kecuali kamu meminta noOdbcDialog. Untuk aplikasi otomatis, berikan konfigurasi eksplisit dan laporkan CDBException jika koneksi gagal.",
+        "CDatabase memegang koneksi yang dipakai recordset. Gunakan kembali koneksi untuk operasi yang saling terkait dan tutup recordset sebelum koneksinya. Jangan menaruh password di source code atau arsip proyek. Pastikan driver, kredensial, TLS, dan arsitektur 32/64-bit sesuai lingkungan deployment.",
+        "OpenEx() hanya membuka koneksi; ia tidak memastikan schema atau query-mu benar. Periksa IsOpen(), lalu tutup koneksi dengan Close() atau biarkan destructor. Uji driver dan connection string di lingkungan yang sama dengan deployment. Hindari menyusun SQL dari input pengguna mentah; gunakan parameterisasi yang didukung.",
       ],
       rows: [
         ["CDatabase::OpenEx", "BOOL OpenEx(LPCTSTR connectString, DWORD options = 0, BOOL readOnly = FALSE)", "BOOL", "Membuka koneksi ODBC dari DSN atau connection string."],
@@ -1126,9 +1126,9 @@ CDatabase& CAcademyDatabase::GetDatabase()
       id: "bab-14-5",
       title: "14.5 CRecordset, Record Field Exchange & Operasi CRUD",
       explanation: [
-        "CRecordset mematerialisasi baris query ke member C++ dan mengelola cursor melalui mode dynaset, snapshot, atau forwardOnly sesuai kemampuan driver. Class turunan mendeklarasikan field member lalu DoFieldExchange memanggil RFX_Text, RFX_Long, RFX_Date, dan varian lain untuk mengikat kolom. Nama field harus sesuai schema/query dan tipe C++ harus dapat direpresentasikan oleh kolom ODBC.",
-        "Open menyiapkan query/cursor; IsEOF memeriksa batas setelah Open atau MoveNext. AddNew memulai buffer baris baru, Edit menyiapkan perubahan row aktif, Update mengirim perubahan ke driver, dan Delete menghapus row aktif. Perubahan AddNew/Edit belum persisten sebelum Update berhasil. Tangani error constraint, nilai null, concurrency, serta kolom identity yang dikelola database.",
-        "Recordset snapshot sesuai pembacaan stabil dan forwardOnly untuk scan satu arah yang hemat resource; dynaset memungkinkan perubahan terlihat sesuai kemampuan driver. Tutup recordset secara deterministik. RFX melakukan pertukaran data dan konversi, bukan validasi bisnis; validasi nilai dan otorisasi sebelum menyimpan.",
+        "CRecordset membawa baris hasil query ke member C++ dan mengelola cursor. Pilih snapshot, dynaset, atau forwardOnly sesuai kebutuhan dan dukungan driver. Di kelas turunan, DoFieldExchange() memakai RFX_Text, RFX_Long, RFX_Date, dan makro sejenis untuk menghubungkan kolom ke member. Pastikan nama field dan tipe C++ cocok dengan schema.",
+        "Open() membuka query, lalu IsEOF() dan MoveNext() membantu menelusuri hasil. AddNew() menyiapkan baris baru; Edit() menyiapkan perubahan; Update() mengirimnya ke database; Delete() menghapus baris aktif. Perubahan belum tersimpan sebelum Update() berhasil. Tangani constraint, nilai null, konflik perubahan, dan kolom identity.",
+        "Snapshot cocok untuk pembacaan yang stabil, forwardOnly untuk scan satu arah yang hemat resource, dan dynaset untuk melihat perubahan sesuai dukungan driver. Tutup recordset setelah dipakai. RFX mengurus pertukaran serta konversi data, bukan aturan bisnis, jadi tetap validasi nilai dan hak akses sebelum menyimpan.",
       ],
       rows: [
         ["CRecordset::Open", "virtual BOOL Open(UINT type, LPCTSTR sql = NULL, DWORD options = none)", "BOOL", "Membuka cursor dari tabel/query dengan mode recordset tertentu."],
@@ -1247,9 +1247,9 @@ BOOL DeleteStudent(CDatabase& database, LONG id)
       id: "bab-14-6",
       title: "14.6 SQL Langsung, Transaksi & Konsistensi Data",
       explanation: [
-        "ExecuteSQL mengeksekusi statement yang tidak menghasilkan rowset, misalnya UPDATE/DELETE atau DDL, melalui koneksi CDatabase. Ia tidak mengembalikan hasil query SELECT; untuk data baris, gunakan CRecordset. SQL yang dirangkai dari input pengguna rentan injection dan quoting error. Gunakan parameter binding/recordset update atau stored procedure yang tervalidasi untuk data eksternal.",
-        "Transaksi menyatukan beberapa perubahan sebagai satu unit atomic bila driver/database mendukungnya. Panggil CanTransact, BeginTrans, lalu CommitTrans hanya setelah semua operasi berhasil; pada error, Rollback. Periksa return value dan pastikan exception path juga rollback sebelum keluar. Nested transaction behavior berbeda antar-driver; jangan mengasumsikan BeginTrans berulang selalu membuat savepoint.",
-        "Isolation level, locking, deadlock retry, autocommit, dan constraint adalah perilaku backend. ODBC abstraction tidak menghapus perbedaan database. Tangani CDBException, catat query template dan kode error tanpa mencatat kredensial atau data sensitif, serta jaga transaksi singkat agar lock tidak lama ditahan.",
+        "ExecuteSQL() menjalankan perintah seperti UPDATE, DELETE, atau DDL yang tidak menghasilkan baris untuk dibaca. Untuk hasil SELECT, gunakan CRecordset. Jangan merangkai SQL dari input pengguna karena rawan injection dan kesalahan quoting. Gunakan parameter binding atau stored procedure yang tervalidasi.",
+        "Transaksi membuat beberapa perubahan menjadi satu unit jika database mendukungnya. Periksa CanTransact(), mulai dengan BeginTrans(), lalu CommitTrans() setelah semua langkah berhasil. Jika ada kegagalan, jalankan Rollback(). Periksa nilai balik dan pastikan jalur exception juga membatalkan transaksi. Perilaku transaksi bersarang berbeda antar-driver.",
+        "Isolation level, locking, autocommit, dan deadlock bergantung pada database yang dipakai; ODBC tidak menghapus perbedaan itu. Tangani CDBException dan catat template query serta kode error, tanpa kredensial atau data sensitif. Jaga transaksi tetap singkat supaya lock tidak ditahan terlalu lama.",
       ],
       rows: [
         ["CDatabase::CanTransact", "BOOL CanTransact()", "BOOL", "Menguji dukungan transaksi dari driver aktif."],

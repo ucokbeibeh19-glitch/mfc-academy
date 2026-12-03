@@ -315,8 +315,8 @@ function Documentation({ chapterId, onSelectChapter, progress, markComplete, onN
       {chapter.subChapters.map((section) => (
         <section className="article-section" key={section.id}>
           <h2>{section.title}</h2>
-          {chapter.number <= 4 && <ChapterTLDR sectionId={section.id} />}
-          {section.blocks.map((block, index) => <Block key={`${section.id}-${index}`} block={block} onNotice={onNotice} useGlossary={chapter.number <= 4} />)}
+          <ChapterTLDR sectionId={section.id} />
+          {section.blocks.map((block, index) => <Block key={`${section.id}-${index}`} block={block} onNotice={onNotice} useGlossary />)}
         </section>
       ))}
       <div className="chapter-navigation">
@@ -349,6 +349,50 @@ const CHAPTER_TLDR = {
   "bab-4-2": ["Deklarasikan map di header, definisikan entry di CPP, dan cocokkan kelas dasar serta signature handler.", "Seperti daftar sambungan telepon yang harus cocok antara daftar pusat dan pesawat cabang."],
   "bab-4-3": ["Window message, notifikasi kontrol, dan command bisa sama-sama memakai pesan Windows, tetapi sumber dan jalur penanganannya berbeda.", "Seperti membedakan alarm ruangan, laporan dari perangkat, dan permintaan pekerjaan."],
   "bab-4-4": ["Command Routing mencari handler dari konteks aktif menuju target lain. Pesan seperti WM_PAINT tidak ikut rute ini.", "Seperti meneruskan permintaan ke petugas yang tepat, sementara pesan lokal tetap ditangani di loket asal."],
+  "bab-5-1": ["DoModal() menunggu dialog modal ditutup. Create() membuat dialog modeless yang berjalan bersama aplikasi.", "Seperti membedakan ruang rapat yang harus selesai dulu dengan jendela catatan yang bisa tetap terbuka."],
+  "bab-5-2": ["DDX memindahkan nilai antara kontrol dan member. DDV memeriksa nilainya saat UpdateData(TRUE).", "Seperti mengisi formulir lalu memeriksa isinya sebelum dikirim."],
+  "bab-5-3": ["Resource menyimpan rancangan dialog; Control ID menghubungkannya ke kode. Subclassing memasangkan wrapper ke kontrol yang sudah dibuat.", "Seperti memberi nomor pada perabot lalu memasang panel kendali pada perabot tersebut."],
+  "bab-5-4": ["DestroyWindow() menghapus HWND, tetapi belum tentu menghapus objek C++ modeless dialog.", "Seperti membongkar kios tanpa otomatis menghapus catatan kepemilikannya."],
+  "bab-6-1": ["CListCtrl memakai InsertItem() untuk kolom pertama dan SetItemText() untuk subitem. Notifikasi perlu diperiksa berdasarkan state.", "Seperti mengisi kolom utama lalu kolom tambahan pada satu baris laporan."],
+  "bab-6-2": ["HTREEITEM menunjuk node tree, sedangkan TVN_SELCHANGED memberi tahu pilihan baru.", "Seperti memakai nomor simpul di bagan lalu memperbarui detail saat cabang dipilih."],
+  "bab-6-3": ["CTabCtrl mengelola tab, tetapi kamu tetap perlu membuat dan menampilkan halaman isinya.", "Seperti pembatas map yang tidak otomatis membuat dokumen di setiap sekat."],
+  "bab-6-4": ["Kontrol progress, slider, tanggal, dan image list menampilkan state yang ditentukan aplikasi.", "Seperti meter, penggeser, kalender, dan kotak ikon pada panel kerja."],
+  "bab-7-1": ["CMenu bisa diubah saat runtime; context menu tampil di lokasi yang tepat dan mengirim command ID.", "Seperti daftar pilihan yang muncul dekat barang yang sedang kamu klik."],
+  "bab-7-2": ["Frame membuat toolbar dan status bar, lalu resource ID menghubungkan tombol dan pane ke aksi serta teks.", "Seperti panel alat dengan label yang konsisten di seluruh ruang kerja."],
+  "bab-7-3": ["ON_UPDATE_COMMAND_UI mengatur apakah command aktif atau dicentang; handler command menjalankan aksinya.", "Seperti lampu indikator yang terpisah dari tombol untuk menjalankan mesin."],
+  "bab-7-4": ["Accelerator table menerjemahkan shortcut keyboard menjadi command ID yang sama dengan menu.", "Seperti jalur cepat menuju loket layanan yang sama."],
+  "bab-8-1": ["Feature Pack menambah fasilitas visual dan docking. Migrasi perlu memeriksa resource dan urutan inisialisasi.", "Seperti merenovasi ruang kerja tanpa mengubah semua aturan operasional sekaligus."],
+  "bab-8-2": ["Ribbon mengelompokkan command dalam category, panel, dan elemen; command ID tetap dipakai.", "Seperti rak alat berlabel yang dibagi menurut pekerjaan."],
+  "bab-8-3": ["CDockablePane dapat dock, float, atau auto-hide; biarkan docking manager mengatur layout.", "Seperti laci yang bisa dipindah dan dipasang di sisi meja."],
+  "bab-8-4": ["Property grid menampilkan editor properti, tetapi aplikasi tetap memvalidasi dan menerapkan perubahan ke model.", "Seperti panel pengaturan yang mengubah perangkat setelah nilai diperiksa."],
+  "bab-9-1": ["CDC membungkus konteks gambar; pilih CPaintDC, CClientDC, atau kelas DC lain sesuai siklus hidupnya.", "Seperti memilih papan gambar yang tepat untuk layar, jendela, atau rekaman."],
+  "bab-9-2": ["Pilih GDI object ke DC, simpan object lama, lalu pulihkan sebelum melepas object baru.", "Seperti mengganti alat di meja kerja lalu mengembalikan alat sebelumnya."],
+  "bab-9-3": ["Logical coordinates mewakili model; device points mewakili posisi output. Mapping mode menghubungkan keduanya.", "Seperti mengubah ukuran denah menjadi titik pada layar atau kertas."],
+  "bab-9-4": ["Double buffering menggambar frame di luar layar lalu menyalinnya sekaligus agar animasi tidak berkedip.", "Seperti menyiapkan panggung sebelum tirai dibuka."],
+  "bab-10-1": ["CScrollView mengelola scroll dan transformasi. Konversi koordinat mouse dengan OnPrepareDC() lalu DPtoLP().", "Seperti menerjemahkan posisi pada jendela kecil ke lokasi sebenarnya di halaman besar."],
+  "bab-10-2": ["Static splitter punya susunan pane tetap; dynamic splitter memungkinkan pane ditambah atau dikurangi.", "Seperti memilih rak dengan sekat tetap atau sekat yang bisa diatur."],
+  "bab-10-3": ["MFC menyiapkan pencetakan, menggambar setiap halaman, lalu membersihkan resource setelahnya.", "Seperti menyiapkan dokumen, mencetak halaman satu per satu, lalu merapikan mesin."],
+  "bab-11-1": ["Memory DC dan bitmap compatible memberi tempat menggambar sebelum hasil disalin ke layar.", "Seperti papan gambar sementara sebelum hasil akhirnya dipajang."],
+  "bab-11-2": ["Isi buffer untuk seluruh area yang perlu digambar, dan perbarui ukuran buffer saat window berubah.", "Seperti mengganti kanvas sementara saat ukuran layar berubah."],
+  "bab-11-3": ["GDI+ perlu startup dan shutdown pada lifecycle aplikasi, bukan pada setiap repaint.", "Seperti menyalakan layanan gambar sekali dan mematikannya setelah semua pengguna selesai."],
+  "bab-12-1": ["CFile menangani byte; CStdioFile memudahkan teks per baris; CMemFile memakai buffer memori.", "Seperti memilih membaca data mentah, membaca catatan, atau bekerja dengan salinan sementara."],
+  "bab-12-2": ["Dialog file membantu memilih path; CFileFind menelusuri hasil pencarian dengan lifecycle handle yang jelas.", "Seperti meminta pengguna memilih berkas lalu menelusuri rak arsip."],
+  "bab-12-3": ["Registry menyimpan preferensi, Clipboard memindahkan data sementara, dan drop file memberi path dari luar.", "Seperti lemari pengaturan, baki salin-tempel, dan berkas yang diserahkan pengguna."],
+  "bab-13-1": ["Worker thread mengerjakan tugas latar; pesan ke HWND membuat UI diperbarui dengan aman di UI thread.", "Seperti staf belakang mengirim catatan ke kasir, bukan mengubah layar kasir sendiri."],
+  "bab-13-2": ["Pilih lock sesuai resource dan gunakan scope singkat agar thread tidak saling menunggu.", "Seperti mengatur kunci dan tiket akses tanpa menahan pintu terlalu lama."],
+  "bab-13-3": ["CEvent memberi sinyal stop; tunggu thread selesai sebelum melepas resource yang dipakainya.", "Seperti memberi tanda selesai dan memastikan pekerja pulang sebelum ruang dikunci."],
+  "bab-14-1": ["Inisialisasi WinSock sebelum memakai socket; CAsyncSocket memberi callback saat state jaringan berubah.", "Seperti menyiapkan sambungan telepon sebelum menunggu panggilan masuk."],
+  "bab-14-2": ["CSocketFile dan CArchive memudahkan kirim data terstruktur, tetapi protokol tetap butuh framing dan batas.", "Seperti berbicara lewat saluran yang sama dengan aturan urutan pesan yang disepakati."],
+  "bab-14-3": ["UDP mengirim datagram tanpa jaminan sampai atau urut, jadi aplikasi perlu menentukan tingkat keandalannya.", "Seperti mengirim kartu pos tanpa tanda terima."],
+  "bab-14-4": ["CDatabase membuka koneksi ODBC melalui DSN atau connection string yang sesuai driver.", "Seperti memilih jalur koneksi dan alamat database sebelum bertanya."],
+  "bab-14-5": ["CRecordset membaca dan mengubah baris; AddNew atau Edit baru terkirim setelah Update berhasil.", "Seperti menyunting formulir lalu menekan tombol simpan."],
+  "bab-14-6": ["ExecuteSQL menjalankan perintah tanpa rowset; transaksi menggabungkan perubahan agar bisa commit atau rollback.", "Seperti mengesahkan satu paket pekerjaan atau membatalkan seluruh paket."],
+  "bab-15-1": ["Pilih Regular DLL atau Extension DLL berdasarkan siapa pemakainya dan apakah kelas MFC dibagi lintas modul.", "Seperti memilih loket layanan umum atau sayap yang memakai aturan gedung yang sama."],
+  "bab-15-2": ["AFX_MANAGE_STATE memastikan fungsi Regular DLL memakai resource dan state milik modul yang benar.", "Seperti berpindah kartu akses sebelum mencari arsip di ruang modul lain."],
+  "bab-15-3": ["Ekspor simbol perlu kontrak ABI yang cocok; verifikasi nama publik dan jangan menganggap nama C++ sama di semua build.", "Seperti menyamakan bentuk konektor dan label layanan di kedua sisi."],
+  "bab-16-1": ["COM berkomunikasi lewat interface IID; IUnknown mengatur permintaan interface dan reference counting.", "Seperti kontrak layanan dengan nomor identitas dan aturan peminjaman."],
+  "bab-16-2": ["ActiveX memakai Automation untuk dipanggil dan event sink untuk menerima event dari control.", "Seperti alat yang bisa diperintah lewat panel dan mengirim bel saat selesai."],
+  "bab-16-3": ["DEBUG_NEW dan CMemoryState membantu menelusuri alokasi; gunakan nomor leak untuk menghentikan debugger di lokasi terkait.", "Seperti memotret gudang lalu memasang alarm pada paket yang dicari."],
 };
 
 function ChapterTLDR({ sectionId }) {
@@ -1080,7 +1124,7 @@ function Glossary() {
       <div className="breadcrumb">MFC ACADEMY <ChevronRight size={13} /> KAMUS ISTILAH</div>
       <div className="chapter-kicker">GLOSARIUM INTERAKTIF</div>
       <h1>Kamus Istilah MFC</h1>
-      <p className="chapter-summary">Cari istilah teknis, baca penjelasan singkatnya, lalu lihat analogi sederhana. Di materi Bab 1–4, istilah yang bergaris bawah putus-putus bisa kamu klik atau arahkan kursor ke sana.</p>
+      <p className="chapter-summary">Cari istilah teknis, baca penjelasan singkatnya, lalu lihat analogi sederhana. Di seluruh materi, istilah yang bergaris bawah putus-putus bisa kamu klik atau arahkan kursor ke sana.</p>
       <label className="glossary-search">
         <Search size={16} />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari istilah atau penjelasan..." />

@@ -34,14 +34,14 @@ export const chapter9 = {
   status: "ready",
   estimatedMinutes: 95,
   summary:
-    "Memahami abstraksi CDC, pemilihan GDI object, transformasi logical/device coordinate, serta rendering off-screen untuk menghindari flicker dan kebocoran resource.",
+    "Kamu akan memakai CDC dan GDI object dengan aman, mengubah koordinat logis ke koordinat perangkat, dan menggambar di luar layar untuk mengurangi flicker.",
   subChapters: [
     lesson({
       id: "bab-9-1",
       title: "9.1 CDC dan Siklus Hidup Device Context",
       explanation: [
-        "GDI memisahkan perintah gambar dari perangkat fisik melalui device context (DC). CDC membungkus HDC dan menyimpan state seperti mapping mode, origin, selected pen/brush/font, clipping region, dan atribut teks. Kode MFC mengeluarkan operasi ke CDC; driver Windows menerjemahkan operasi tersebut ke layar, printer, atau metafile. Satu aturan lifecycle berlaku: DC hasil akuisisi sementara harus dilepas oleh pemiliknya dan tidak boleh disimpan lintas paint message.",
-        "CPaintDC adalah RAII wrapper khusus WM_PAINT: constructor memanggil BeginPaint dan destructor memanggil EndPaint sehingga update region divalidasi dengan benar. CClientDC memperoleh DC area client untuk operasi singkat di luar WM_PAINT; hasil gambarnya tidak persisten dan akan hilang saat invalidasi. CWindowDC mencakup non-client area, termasuk border/title bar, dan biasanya tidak dipakai aplikasi biasa. CMetaFileDC merekam primitive GDI menjadi metafile untuk replay/penyimpanan, bukan menggambar langsung ke layar.",
+        "GDI membuat perintah gambar tidak terikat pada satu perangkat. Kamu menggambar lewat device context; CDC membungkus HDC dan menyimpan pengaturan seperti mapping mode, origin, pen, brush, font, clipping region, dan atribut teks. Driver Windows menerjemahkan perintah itu untuk layar, printer, atau metafile. DC sementara harus dilepas oleh pemiliknya dan jangan disimpan melewati paint message.",
+        "Pilih kelas DC sesuai pekerjaannya. CPaintDC dipakai di WM_PAINT; constructor dan destructornya memasangkan BeginPaint()/EndPaint() agar area gambar tervalidasi. CClientDC cocok untuk operasi singkat di area client di luar WM_PAINT, tetapi gambarnya bisa hilang saat window digambar ulang. CWindowDC mencakup border dan title bar. CMetaFileDC merekam perintah gambar agar bisa diputar atau disimpan sebagai metafile.",
       ],
       rows: [
         ["CDC", "class CDC : public CObject; HDC GetSafeHdc() const", "HDC", "Wrapper stateful untuk operasi GDI; handle valid hanya selama lifecycle DC."],
@@ -101,8 +101,8 @@ void CPreviewWnd::DrawMarker(CPoint point)
       id: "bab-9-2",
       title: "9.2 CGdiObject, SelectObject, dan Resource Ownership",
       explanation: [
-        "CPen, CBrush, CFont, CBitmap, dan CRgn mewarisi CGdiObject serta membungkus handle GDI. Buat objek dengan CreatePen/CreateSolidBrush/CreateHatchBrush/CreatePointFont/CreateFontIndirect/CreateCompatibleBitmap atau CreateEllipticRgn, lalu pilih ke DC sebelum dipakai. LOGFONT memberi kontrol rinci atas tinggi, weight, italic, charset, dan face font; CreatePointFont lebih praktis bila hanya ukuran point dan nama face yang diperlukan. SelectObject mengubah state DC dan mengembalikan objek lama; objek baru tidak boleh dihapus selama masih terpilih di DC karena Windows menolak penghapusan atau meninggalkan state/resource yang tidak konsisten.",
-        "Pola aman adalah scope lokal: simpan pointer old object, lakukan drawing, lalu pilih kembali old object sebelum custom object keluar scope. Untuk clipping region atau banyak atribut DC, SaveDC/RestoreDC menyimpan dan memulihkan state sekaligus. Hindari membuat pen/brush/font baru pada setiap WM_PAINT tanpa kebutuhan; cache hanya jika lifetime-nya jelas dan selalu restore selection pada DC yang sama.",
+        "Objek gambar seperti CPen, CBrush, CFont, CBitmap, dan CRgn adalah turunan CGdiObject yang membungkus handle GDI. Buat dengan fungsi Create* yang sesuai, lalu pilih ke DC sebelum dipakai. LOGFONT memberi kontrol detail atas font; CreatePointFont lebih praktis bila kamu hanya perlu ukuran dan nama font. SelectObject() mengembalikan objek lama. Simpan nilai itu dan pulihkan sebelum menghapus objek baru.",
+        "Pola aman: simpan old object, gambar, lalu pilih kembali object lama sebelum objek buatanmu keluar dari scope. SaveDC()/RestoreDC() bisa menyimpan dan memulihkan banyak pengaturan sekaligus. Hindari membuat pen, brush, atau font baru pada setiap WM_PAINT tanpa alasan; kalau di-cache, pastikan lifetime dan DC pemakainya jelas.",
       ],
       rows: [
         ["CDC::SelectObject", "CPen* SelectObject(CPen* pen); CBrush* SelectObject(CBrush* brush)", "pointer objek lama", "Memilih GDI object baru dan mengembalikan object sebelumnya untuk dipulihkan."],
@@ -166,8 +166,8 @@ void CShapeWnd::OnPaint()
       id: "bab-9-3",
       title: "9.3 Logical Coordinates, Device Points, dan Mapping Modes",
       explanation: [
-        "Device point (DP) menyatakan posisi fisik pada output device, umumnya pixel untuk layar. Logical point (LP) menyatakan koordinat model gambar. SetMapMode menentukan cara GDI memetakan logical ke device units; pada MM_TEXT unit logical setara pixel, sumbu X ke kanan dan Y ke bawah. Mode metrik MM_LOMETRIC/MM_HIMETRIC menggunakan 0.1/0.01 mm, MM_LOENGLISH/MM_HIENGLISH menggunakan 0.01/0.001 inci, sedangkan MM_TWIPS memakai 1/1440 inci; mode-mode ini membalik orientasi Y sehingga koordinat positif bergerak ke atas.",
-        "LPtoDP mengubah titik yang disimpan di model ke pixel sebelum positioning; DPtoLP melakukan inverse transform untuk mengubah mouse input dari client/device coordinates menjadi logical coordinates. Transformasi juga dipengaruhi window/viewport origin dan extent, bukan hanya nama mapping mode. Simpan geometri dokumen dalam LP agar ukuran model konsisten pada layar/printer; konversi di batas input/output dan jangan mencampur nilai pixel dengan unit dokumen.",
+        "Bedakan koordinat model dengan koordinat layar. Logical point (LP) adalah posisi dalam satuan gambar, sedangkan device point (DP) biasanya posisi pixel. SetMapMode() menentukan hubungan keduanya. Pada MM_TEXT, satu unit sama dengan satu pixel dan sumbu Y bertambah ke bawah. Mode metrik serta inci seperti MM_LOMETRIC, MM_HIMETRIC, MM_LOENGLISH, MM_HIENGLISH, dan MM_TWIPS memakai satuan fisik dan umumnya membuat Y positif bergerak ke atas.",
+        "LPtoDP() mengubah koordinat model menjadi posisi perangkat; DPtoLP() melakukan kebalikannya, misalnya untuk menerjemahkan posisi klik mouse. Hasilnya juga dipengaruhi origin dan extent, bukan hanya mapping mode. Simpan geometri dokumen dalam logical units agar konsisten di layar dan printer, lalu konversi saat menerima input atau menggambar.",
       ],
       rows: [
         ["CDC::SetMapMode", "int SetMapMode(int mapMode)", "int", "Mengatur mapping mode dan mengembalikan mode sebelumnya."],
@@ -226,8 +226,8 @@ void CMappingWnd::OnPaint()
       id: "bab-9-4",
       title: "9.4 Flicker, OnEraseBkgnd, dan Double Buffering",
       explanation: [
-        "Flicker terjadi ketika Windows menghapus background lalu kode menggambar ulang objek dalam beberapa operasi yang terlihat terpisah. Double buffering menggambar satu frame penuh ke memory device context yang kompatibel, memakai bitmap off-screen, lalu menyalin hasil final dengan satu BitBlt ke screen DC. Pengguna melihat frame hasil lengkap, bukan urutan erase/draw intermediate. Buffer dibuat untuk ukuran client area dan bitmap yang sedang selected harus dikembalikan sebelum dihancurkan.",
-        "Untuk mencegah erase terpisah, handler OnEraseBkgnd dapat mengembalikan TRUE hanya bila OnPaint selalu mengecat seluruh area invalid, termasuk background. Jangan sekadar mematikan erase tanpa menggambar background pada buffer karena area lama akan tertinggal. CreateCompatibleDC/CreateCompatibleBitmap dapat gagal dan ukuran client bisa nol; tangani keadaan tersebut, gunakan Save/restore selection, dan BitBlt hanya area yang valid.",
+        "Flicker muncul saat background dihapus lalu objek digambar satu per satu sehingga pengguna sempat melihat frame setengah jadi. Dengan double buffering, gambar seluruh frame ke memory DC dan bitmap tersembunyi, lalu salin hasil akhirnya sekali dengan BitBlt(). Buffer harus mengikuti ukuran area client, dan bitmap lama perlu dipulihkan sebelum bitmap buffer dihancurkan.",
+        "OnEraseBkgnd() boleh mengembalikan TRUE jika OnPaint() selalu menggambar seluruh area yang perlu ditampilkan, termasuk background. Kalau tidak, pixel lama akan tertinggal. Periksa juga hasil CreateCompatibleDC() dan CreateCompatibleBitmap(); keduanya bisa gagal, dan ukuran client kadang nol. Pilih bitmap lama kembali sebelum melepas buffer.",
       ],
       rows: [
         ["CDC::CreateCompatibleDC", "BOOL CreateCompatibleDC(CDC* sourceDC)", "BOOL", "Membuat memory DC dengan format compatible terhadap source DC."],
@@ -298,14 +298,14 @@ export const chapter10 = {
   status: "ready",
   estimatedMinutes: 105,
   summary:
-    "Membangun view dengan logical scroll space, menyusun view melalui splitter statis/dinamis, dan memahami pipeline printing serta print preview.",
+    "Kita akan mengatur koordinat pada CScrollView, membagi area kerja dengan splitter, lalu mengikuti alur print dan print preview.",
   subChapters: [
     lesson({
       id: "bab-10-1",
       title: "10.1 CScrollView, OnPrepareDC, dan Mouse Mapping",
       explanation: [
-        "CScrollView menambahkan scroll bars serta transformasi viewport di atas CView. SetScrollSizes menetapkan mapping mode dan ukuran total dokumen dalam logical units; framework menghitung range/page size scroll bars, memperbarui viewport origin saat scroll, dan memanggil OnPrepareDC sebelum OnDraw. Karena itu OnDraw menggambar dalam koordinat dokumen tanpa menambahkan offset scroll manual. Ukuran total harus diperbarui ketika model berubah, biasanya pada OnInitialUpdate atau setelah dokumen dimuat.",
-        "Pesan mouse memberi CPoint dalam device/client coordinates lokal terhadap view. Untuk memperoleh lokasi dokumen, buat CClientDC, panggil OnPrepareDC agar mapping/scroll origin sama dengan drawing, lalu DPtoLP. Mengabaikan langkah tersebut menghasilkan selection/hit-test bergeser sebesar posisi scroll; menambahkan offset scroll secara manual sesudah konversi dapat menghitungnya dua kali.",
+        "CScrollView menambahkan scroll bar dan pengaturan viewport pada CView. Dengan SetScrollSizes(), kamu memberi mapping mode dan ukuran dokumen dalam logical units. Framework menghitung scroll bar, menggeser origin, lalu memanggil OnPrepareDC() sebelum OnDraw(). Jadi gambar tetap memakai koordinat dokumen; jangan menambahkan offset scroll sendiri. Perbarui ukuran total setelah dokumen dimuat atau ukurannya berubah.",
+        "Koordinat mouse datang dalam device/client coordinates. Untuk mendapat lokasi di dokumen yang sudah digulir, buat CClientDC, panggil OnPrepareDC(), lalu DPtoLP(). Kalau langkah itu dilewatkan, hit-test bergeser sesuai posisi scroll. Jangan tambahkan offset manual lagi setelah konversi karena scroll bisa terhitung dua kali.",
       ],
       rows: [
         ["CScrollView::SetScrollSizes", "void SetScrollSizes(int mapMode, SIZE totalSize, SIZE pageSize = sizeDefault, SIZE lineSize = sizeDefault)", "void", "Menentukan mapping mode dan ukuran logical dokumen untuk scroll bars."],
@@ -364,8 +364,8 @@ void CPlanView::OnLButtonDown(UINT flags, CPoint point)
       id: "bab-10-2",
       title: "10.2 CSplitterWnd: Static dan Dynamic Splitter",
       explanation: [
-        "CSplitterWnd membagi client area frame ke beberapa pane dan mengelola ukuran, splitter bars, serta lifecycle view. Static splitter dibuat dengan CreateStatic(rowCount, columnCount), lalu setiap cell menerima kelas view melalui CreateView; karena class view berbeda dapat ditempatkan per cell, pola ini cocok untuk CTreeView di kiri dan CListView di kanan. View lazim berbagi CDocument melalui CCreateContext yang diteruskan document template.",
-        "Dynamic splitter dibuat lewat Create(rows, columns, minSize, context) dan dapat menambah/mengurangi baris/kolom saat user menggeser splitter, umumnya menampilkan kelas view yang sama. Resource ID splitter/pane harus unik dan berada pada rentang yang sesuai. Kelas view hasil CreateView harus dapat dibuat framework (biasanya DECLARE_DYNCREATE/IMPLEMENT_DYNCREATE); jangan membuat view tambahan dengan `new` lalu mengabaikan ownership splitter.",
+        "CSplitterWnd membagi area frame menjadi beberapa pane dan mengatur ukuran serta lifecycle view di dalamnya. Untuk static splitter, panggil CreateStatic() lalu CreateView() untuk tiap cell. Karena tiap cell bisa memakai kelas berbeda, kamu dapat menaruh CTreeView di kiri dan CListView di kanan. View biasanya berbagi CDocument lewat CCreateContext.",
+        "Dynamic splitter dibuat dengan Create() dan memungkinkan pengguna menambah atau mengurangi pane saat menggeser pembatas. Biasanya semua pane memakai kelas view yang sama. Pastikan ID pane unik dan kelas view bisa dibuat oleh framework, umumnya dengan DECLARE_DYNCREATE/IMPLEMENT_DYNCREATE. Biarkan splitter mengelola view; jangan membuat view dengan new lalu kehilangan jejak ownership-nya.",
       ],
       rows: [
         ["CSplitterWnd::CreateStatic", "BOOL CreateStatic(CWnd* parent, int rows, int columns, DWORD style = WS_CHILD | WS_VISIBLE, UINT id = AFX_IDW_PANE_FIRST)", "BOOL", "Membuat grid pane statis dengan jumlah row/column tetap."],
@@ -410,8 +410,8 @@ BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT, CCreateContext* context)
       id: "bab-10-3",
       title: "10.3 Pipeline Printing, Print Preview, dan Skala DPI",
       explanation: [
-        "Command ID_FILE_PRINT pada CView memulai pipeline printing standar. OnPreparePrinting mengisi CPrintInfo lalu memanggil DoPreparePrinting untuk dialog print/preview; setelah DC printer siap, OnBeginPrinting berjalan sekali. Framework mengulang halaman: menyiapkan CPrintInfo::m_nCurPage, memanggil OnPrepareDC, lalu OnPrint. Setelah seluruh halaman atau pembatalan, OnEndPrinting melepas resource sementara. Print Preview menggunakan pola yang sama dengan DC preview, sehingga OnPrint sebaiknya menjadi sumber layout halaman dan tidak bergantung pada screen-only state.",
-        "Pemetaan layar dan printer memiliki DPI berbeda. Untuk dokumen yang memakai logical unit konsisten, atur MM_ANISOTROPIC dengan window extent berbasis unit referensi (misalnya 96 unit per inch) dan viewport extent dari LOGPIXELSX/LOGPIXELSY printer. CPrintInfo::SetMaxPage menetapkan jumlah halaman; untuk jumlah dinamis, hitung berdasarkan ukuran dokumen dan ukuran printable area. Restore state DC setelah mengubah mapping/origin agar state halaman berikutnya tidak bocor.",
+        "Command ID_FILE_PRINT memulai alur cetak standar dari CView. OnPreparePrinting() menyiapkan CPrintInfo dan biasanya memanggil DoPreparePrinting() untuk dialog cetak atau preview. Setelah DC siap, OnBeginPrinting() berjalan sekali. Untuk tiap halaman, framework mengatur m_nCurPage, memanggil OnPrepareDC(), lalu OnPrint(). Terakhir, OnEndPrinting() melepas resource sementara. Gunakan layout OnPrint() untuk cetak dan preview agar hasilnya konsisten.",
+        "Layar dan printer punya DPI berbeda. Supaya ukuran gambar tetap masuk akal, atur mapping berdasarkan satuan logis dan DPI printer melalui LOGPIXELSX/LOGPIXELSY. CPrintInfo::SetMaxPage() menetapkan jumlah halaman; kalau jumlahnya dinamis, hitung dari ukuran dokumen dan area cetak. Pulihkan state DC setelah mengubah mapping supaya pengaturan halaman berikutnya tidak ikut berubah.",
       ],
       rows: [
         ["CView::OnPreparePrinting", "virtual BOOL OnPreparePrinting(CPrintInfo* printInfo)", "BOOL", "Menyiapkan print job dan lazim memanggil DoPreparePrinting."],
@@ -496,15 +496,15 @@ export const chapter11 = {
   title: "Bab 11: Bitmap, GDI+ & Teknik Double Buffering",
   status: "ready",
   summary:
-    "Mengelola bitmap device-dependent, membangun back buffer yang aman saat repaint/resize, dan mengintegrasikan GDI+ pada lifecycle aplikasi MFC.",
+    "Di bab ini kamu akan membuat bitmap dan back buffer yang aman saat repaint atau resize, lalu menyiapkan GDI+ sesuai lifecycle aplikasi.",
   subChapters: [
     lesson({
       id: "bab-11-1",
       title: "11.1 CBitmap, Compatible Bitmap & Memory DC",
       explanation: [
-        "CBitmap adalah wrapper MFC untuk HBITMAP. Bitmap compatible dibuat dengan CBitmap::CreateCompatibleBitmap menggunakan DC target agar depth/format pixel sesuai perangkat. Pasangan CDC::CreateCompatibleDC membuat memory DC untuk memilih bitmap tersebut; setelah terpilih, primitive GDI dapat menggambar ke surface off-screen tanpa mengubah layar. Memori bitmap bertambah sebanding dengan lebar × tinggi × bytes-per-pixel, sehingga validasi ukuran dan lifecycle penting terutama pada jendela besar atau DPI tinggi.",
-        "SelectObject mengubah object aktif pada state DC dan mengembalikan object sebelumnya. Simpan pointer bitmap lama, lalu pulihkan sebelum bitmap baru dihancurkan atau memory DC dilepas. Bitmap yang sedang dipilih tidak boleh dihapus dan satu HBITMAP tidak boleh dipilih serentak ke beberapa DC. Buat compatible bitmap dari DC tujuan sebenarnya; membuatnya dari memory DC kosong dapat menghasilkan bitmap monochrome. Gunakan ukuran client terkini dan tangani kegagalan CreateCompatibleDC/CreateCompatibleBitmap secara eksplisit.",
-        "Contoh berikut membuat surface sementara dengan ukuran client, membersihkan background, menggambar shape, lalu menyalinnya ke target. Untuk scene sederhana ini alokasi per paint mudah dipahami; aplikasi yang sering repaint sebaiknya menyimpan bitmap sebagai cache anggota, membuat ulang saat ukuran/format berubah, dan melepasnya setelah dilepas dari DC. HBITMAP hanya menyimpan pixel; file PNG/JPEG memerlukan decoder seperti GDI+ atau WIC.",
+        "CBitmap membungkus HBITMAP. Buat bitmap yang cocok dengan perangkat memakai CBitmap::CreateCompatibleBitmap() dan DC target. Pasangkan dengan CDC::CreateCompatibleDC() untuk membuat memory DC, lalu gambar ke bitmap tanpa menyentuh layar. Ingat, bitmap besar memakai banyak memori; perkirakan kebutuhan berdasarkan lebar, tinggi, dan jumlah byte per pixel.",
+        "SelectObject() mengembalikan bitmap yang sebelumnya dipilih ke DC. Simpan lalu pulihkan bitmap itu sebelum menghancurkan bitmap baru atau memory DC. Jangan hapus bitmap yang masih terpilih, dan jangan pilih satu HBITMAP ke beberapa DC sekaligus. Buat bitmap kompatibel dari DC tujuan yang sebenarnya; DC kosong bisa menghasilkan bitmap monochrome. Periksa juga kegagalan alokasi dan ukuran client.",
+        "Contoh berikut menyiapkan buffer seukuran client, menggambar background dan bentuk, lalu menyalin hasilnya ke layar. Untuk contoh sederhana, buffer lokal per paint mudah dipahami. Jika window sering digambar ulang, simpan bitmap sebagai cache dan buat ulang saat ukuran berubah. HBITMAP hanya menyimpan pixel; untuk membaca PNG atau JPEG, gunakan decoder seperti GDI+ atau WIC.",
       ],
       rows: [
         ["CDC::CreateCompatibleDC", "BOOL CreateCompatibleDC(CDC* sourceDC)", "BOOL", "Membuat memory DC compatible dengan target dan menginisialisasi state DC."],
@@ -573,9 +573,9 @@ void CBitmapCanvas::OnPaint()
       id: "bab-11-2",
       title: "11.2 Double Buffering, Repaint & Resize",
       explanation: [
-        "Flicker sering muncul ketika background dihapus pada WM_ERASEBKGND lalu objek digambar pada WM_PAINT sebagai tahap terpisah. Double buffering menyusun seluruh frame ke memory DC terlebih dahulu dan melakukan satu BitBlt ke screen DC. Urutannya: ambil CPaintDC, pastikan back buffer seukuran client, pilih bitmap, lukis background dan semua objek, copy frame, pulihkan bitmap lama, lalu biarkan object RAII melepas resource.",
-        "OnEraseBkgnd boleh mengembalikan TRUE hanya bila OnPaint selalu mengisi seluruh area client yang perlu ditampilkan. Jika area invalid tidak ditutupi, pixel lama akan tertinggal. Pada contoh, buffer dibuat penuh dan dibersihkan setiap repaint. Untuk performa, gunakan persistent back buffer dan buat ulang pada perubahan ukuran atau format; jangan mempertahankan ukuran lama setelah resize. Invalidate(FALSE) dapat menghindari erase terpisah, tetapi bukan pengganti menggambar seluruh frame dengan benar.",
-        "Back buffer mengurangi flicker, tetapi tidak membuat drawing otomatis thread-safe dan tidak menghilangkan clipping. Semua GDI operation tetap dilakukan pada UI thread di WM_PAINT; hindari menyimpan CPaintDC setelah handler selesai. Jika tampilan mengandung child window, animasi kompleks, atau konten dengan alpha, pilih strategi komposisi sesuai kebutuhan dan validasi hasil pada printer/remote desktop karena kompatibilitas surface dapat berbeda.",
+        "Flicker sering terjadi karena background dihapus pada WM_ERASEBKGND, lalu objek digambar setelahnya pada WM_PAINT. Double buffering menggambar satu frame utuh ke memory DC, baru menyalinnya ke screen DC dengan satu BitBlt(). Ambil CPaintDC, siapkan buffer, gambar background dan semua objek, salin frame, lalu pulihkan bitmap lama. RAII membantu melepas resource saat scope selesai.",
+        "OnEraseBkgnd() boleh mengembalikan TRUE hanya jika OnPaint() menutup seluruh area client dengan gambar baru. Kalau ada area yang terlewat, pixel lama tetap terlihat. Buffer permanen bisa menghemat kerja, tetapi buat ulang saat ukuran atau format berubah. Invalidate(FALSE) menghindari erase terpisah, namun kamu tetap wajib menggambar frame dengan lengkap.",
+        "Back buffer membantu mengurangi flicker, tetapi tidak otomatis membuat GDI thread-safe atau mengatasi clipping. Lakukan operasi gambar pada UI thread di WM_PAINT dan jangan simpan CPaintDC setelah handler selesai. Untuk child window, animasi rumit, atau alpha, pilih cara komposisi yang sesuai dan uji hasilnya pada target seperti printer atau Remote Desktop.",
       ],
       rows: [
         ["CPaintDC", "explicit CPaintDC(CWnd* window)", "object", "Membungkus BeginPaint/EndPaint dan validasi update region pada OnPaint."],
@@ -655,9 +655,9 @@ BOOL CBufferedCanvas::OnEraseBkgnd(CDC*)
       id: "bab-11-3",
       title: "11.3 Integrasi GDI+ dan Lifecycle Aplikasi MFC",
       explanation: [
-        "GDI+ menyediakan primitive high-level untuk antialiasing, path, transformasi, alpha, dan format gambar yang tidak tersedia langsung pada GDI klasik. Gdiplus::Graphics dapat dibangun sementara di atas HDC valid, misalnya dari CDC::GetSafeHdc() di CView::OnDraw. GDI+ dan GDI dapat memakai surface yang sama, tetapi jangan menghapus HDC atau menahan Graphics melampaui masa hidup CDC. Sertakan gdiplus.h dan tautkan gdiplus.lib melalui project linker atau pragma khusus MSVC.",
-        "Sebelum object GDI+ digunakan, aplikasi memanggil GdiplusStartup dan menyimpan ULONG_PTR token. Startup paling tepat dilakukan sekali dalam CWinApp::InitInstance; bila gagal, tampilkan error dan gagalkan startup aplikasi. Setelah semua window, Graphics, Image, Pen, Brush, dan object GDI+ lain dihancurkan, panggil GdiplusShutdown(token) dari ExitInstance. Jangan shutdown setelah setiap repaint dan jangan shutdown sebelum view menutup.",
-        "Method GDI+ mengembalikan Gdiplus::Status; periksa status operasi yang dapat gagal, terutama startup, load image, dan drawing resource. Objek Pen/Brush lokal memakai RAII, sementara Image dari file memiliki lifecycle sendiri. GDI+ tidak menggantikan CPaintDC atau update-region handling MFC; pada OnPaint, tetap validasi paint dengan CPaintDC dan jangan menghapus background secara terpisah bila frame dikomposisi penuh.",
+        "GDI+ menyediakan fitur gambar yang lebih modern, seperti antialiasing, path, transformasi, transparansi, dan dukungan format gambar. Kamu bisa membuat Gdiplus::Graphics sementara dari HDC yang valid, misalnya lewat CDC::GetSafeHdc() di OnDraw(). Jangan menahan Graphics lebih lama daripada CDC yang dipakainya. Sertakan gdiplus.h dan tautkan gdiplus.lib pada proyek.",
+        "Sebelum memakai objek GDI+, panggil GdiplusStartup() dan simpan token ULONG_PTR. Biasanya startup cukup sekali di CWinApp::InitInstance(). Setelah seluruh window dan objek GDI+ selesai digunakan, panggil GdiplusShutdown() dari ExitInstance(). Jangan memanggilnya pada setiap repaint atau sebelum view ditutup.",
+        "Method GDI+ mengembalikan Gdiplus::Status; periksa hasilnya terutama saat startup, membuka gambar, atau membuat resource. Pen dan brush lokal mudah dikelola dengan RAII, sedangkan Image dari file punya lifetime sendiri. GDI+ tidak menggantikan CPaintDC: tetap ikuti alur WM_PAINT MFC dan gambar background dengan benar.",
       ],
       rows: [
         ["GdiplusStartup", "Status GdiplusStartup(ULONG_PTR* token, const GdiplusStartupInput* input, GdiplusStartupOutput* output)", "Status", "Menginisialisasi GDI+ dan menghasilkan token yang dipakai untuk shutdown."],

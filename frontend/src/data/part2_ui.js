@@ -34,14 +34,14 @@ export const chapter5 = {
   status: "ready",
   estimatedMinutes: 70,
   summary:
-    "Membedakan dialog modal dan modeless, memahami control ID/resource, mengikuti aliran DDX/DDV, dan mengelola lifetime dialog maupun kontrol subclass.",
+    "Kamu akan membedakan dialog modal dan modeless, menghubungkan kontrol lewat Control ID dan DDX/DDV, lalu menjaga lifetime dialog serta wrapper kontrol dengan benar.",
   subChapters: [
     lesson({
       id: "bab-5-1",
       title: "5.1 Modal vs Modeless Dialog dan Siklus Hidup HWND",
       explanation: [
-        "CDialog adalah wrapper C++ untuk dialog template Win32. Dialog modal memakai DoModal(): framework membuat HWND, menjalankan message loop bersarang, dan menahan interaksi dengan owner sampai dialog berakhir. Nilai INT_PTR hasilnya lazimnya IDOK/IDCANCEL; data yang dibutuhkan pemanggil dibaca dari member setelah DoModal kembali. Modal tidak sama dengan synchronous seluruh aplikasi: pesan tetap diproses oleh loop modal.",
-        "Dialog modeless dibuat melalui Create(), kembali segera kepada caller, dan berjalan di message loop utama. Caller bertanggung jawab menjaga objek C++ tetap hidup selama HWND ada. DestroyWindow() menghancurkan HWND, tetapi tidak otomatis menghapus objek C++ yang dibuat dengan new. Pola self-delete memakai PostNcDestroy() hanya aman untuk objek heap yang kepemilikannya memang diserahkan ke window; objek stack/member tidak boleh `delete this`.",
+        "CDialog membungkus dialog template Win32. Saat kamu memanggil DoModal(), MFC membuat HWND dan menjalankan message loop khusus untuk dialog itu. Pengguna belum bisa berinteraksi dengan owner sampai dialog ditutup, tetapi pesan Windows tetap diproses. DoModal() biasanya mengembalikan IDOK atau IDCANCEL; setelah kembali, pemanggil bisa membaca data dari member dialog.",
+        "Modeless dialog berbeda: Create() langsung kembali, lalu dialog ikut diproses oleh message loop utama. Selama HWND masih ada, objek C++-nya juga harus tetap hidup. DestroyWindow() hanya menghancurkan HWND, bukan otomatis menghapus objek yang dibuat dengan new. `delete this` di PostNcDestroy() hanya cocok jika objek memang dialokasikan di heap dan ownership-nya diserahkan ke window, bukan untuk objek stack atau member.",
       ],
       rows: [
         ["CDialog::DoModal", "virtual INT_PTR DoModal()", "INT_PTR", "Membuat dialog modal dan menjalankan loop sampai EndDialog/IDOK/IDCANCEL."],
@@ -91,8 +91,8 @@ void COptionsDlg::OnOK()
       id: "bab-5-2",
       title: "5.2 DoDataExchange, DDX/DDV, dan Arah UpdateData",
       explanation: [
-        "DoDataExchange(CDataExchange*) adalah titik integrasi yang dipanggil framework saat dialog memindahkan nilai antara kontrol dan member C++. Macro DDX membentuk urutan transfer deterministik: DDX_Text untuk teks/numerik, DDX_Check untuk checkbox, dan DDX_CBString untuk teks ComboBox. DDX tidak berjalan otomatis setiap karakter diketik; biasanya dijalankan saat inisialisasi atau ketika UpdateData dipanggil.",
-        "UpdateData(TRUE) berarti kontrol ke variabel: DDX mengambil nilai, lalu DDV memvalidasi. Jika validasi gagal, MFC menampilkan pesan/menahan fokus dan hasilnya FALSE; handler harus berhenti. UpdateData(FALSE) berarti variabel ke kontrol dan dipanggil framework saat inisialisasi dialog. DDV_MinMaxInt dan DDV_MaxChars berada tepat setelah pasangan DDX terkait sehingga validasi mengikuti urutan exchange.",
+        "DoDataExchange(CDataExchange*) adalah tempat kamu mendaftarkan hubungan kontrol dialog dengan member C++. Di dalamnya, DDX_Text memindahkan teks atau angka, DDX_Check menangani checkbox, dan DDX_CBString mengambil teks ComboBox. DDX tidak berjalan setiap kali pengguna mengetik; MFC menjalankannya saat dialog diinisialisasi atau ketika kamu memanggil UpdateData().",
+        "Arah UpdateData ditentukan oleh parameternya. UpdateData(TRUE) mengambil nilai dari kontrol, lalu menjalankan validasi DDV. Jika gagal, MFC menampilkan pesan, mengembalikan fokus, dan memberi hasil FALSE, jadi handler sebaiknya langsung berhenti. UpdateData(FALSE) mengirim nilai member ke kontrol. Letakkan DDV_MinMaxInt atau DDV_MaxChars setelah DDX terkait agar pemeriksaan mengikuti data yang baru diambil.",
       ],
       rows: [
         ["CDialog::DoDataExchange", "virtual void DoDataExchange(CDataExchange* pDX)", "void", "Override generated untuk mendaftarkan semua DDX/DDV kontrol dialog."],
@@ -153,8 +153,8 @@ void CProfileDlg::OnBnClickedApply()
       id: "bab-5-3",
       title: "5.3 Resource Editor, Control ID, dan Subclassing Kontrol",
       explanation: [
-        "Dialog template dalam file .rc menyimpan geometri, style, caption, dan integer Control ID. `resource.h` memberi nama simbolis seperti IDC_EDIT_NAMA untuk integer itu. ID adalah kontrak antara resource, message map, dan DDX; perubahan ID di Resource Editor harus konsisten pada seluruh referensi. Control ID bukan pointer HWND dan tidak unik global untuk semua dialog, tetapi harus unik di dalam konteks dialog yang sama.",
-        "DDX_Control meng-subclass HWND resource menjadi objek C++ CWnd turunan setelah dialog dibuat. Alternatif eksplisitnya CWnd::SubclassDlgItem(ID, parent), yang menghubungkan objek wrapper dengan kontrol child yang sudah ada. Bedakan ini dari Create(): subclass tidak membuat HWND baru dan objek wrapper harus hidup selama kontrol digunakan.",
+        "File .rc menyimpan tata letak, style, caption, dan Control ID dialog. Di resource.h, angka ID punya nama yang lebih mudah dibaca, misalnya IDC_EDIT_NAMA. Anggap ID sebagai penghubung antara Resource Editor, message map, dan DDX. Kalau kamu mengganti ID, perbarui semua rujukannya. ID bukan HWND; cukup pastikan tidak ada ID kontrol yang bentrok dalam dialog yang sama.",
+        "DDX_Control menghubungkan kontrol yang sudah dibuat dari resource ke objek CWnd milik dialog. Kamu juga bisa melakukannya secara eksplisit dengan CWnd::SubclassDlgItem(ID, parent). Subclassing tidak membuat HWND baru; ia hanya memasangkan wrapper C++ ke kontrol yang sudah ada. Karena itu objek wrapper harus tetap hidup selama kontrol dipakai.",
       ],
       rows: [
         ["DDX_Control", "void DDX_Control(CDataExchange* pDX, int id, CWnd& control)", "void", "Mengikat member control wrapper ke HWND dari resource dialog."],
@@ -205,8 +205,8 @@ BOOL CSearchDlg::OnInitDialog()
       id: "bab-5-4",
       title: "5.4 Modeless Ownership, DestroyWindow, dan PostNcDestroy",
       explanation: [
-        "CWnd memiliki dua lifetime yang berbeda: lifetime wrapper C++ dan lifetime HWND. Pada modeless dialog, jendela dapat dihancurkan karena user menutupnya sedangkan object hasil `new` masih ada. Parent/owner biasanya memiliki tanggung jawab terhadap jendela, tetapi tidak otomatis menghapus pointer heap yang dibuat sendiri. Pilih satu pola ownership dan dokumentasikan: owner menghapus setelah notifikasi, atau objek self-delete setelah window teardown.",
-        "PostNcDestroy dipanggil setelah WM_NCDESTROY dan setelah handle wrapper diputus. Override `delete this` hanya untuk kelas yang memang dialokasikan di heap dengan ownership transfer; jangan lakukan pada objek stack, member, atau smart pointer. Untuk pola sederhana, parent menyimpan pointer, memanggil DestroyWindow, lalu delete setelah lifecycle selesai.",
+        "Ingat, objek C++ dan HWND punya masa hidup masing-masing. Pada modeless dialog, pengguna bisa menutup jendelanya sehingga HWND hilang, sementara objek hasil new masih tersisa. Owner tidak otomatis menghapus pointer heap yang kamu buat. Tentukan dari awal siapa yang memiliki objek: owner yang menghapus setelah notifikasi, atau dialog yang menghapus dirinya setelah window selesai.",
+        "PostNcDestroy() berjalan setelah WM_NCDESTROY dan wrapper sudah terlepas dari handle. `delete this` hanya aman untuk objek heap yang ownership-nya memang dialihkan ke window. Jangan gunakan pola itu pada objek stack, member, atau smart pointer. Alternatif mudah: parent menyimpan pointer, memanggil DestroyWindow(), lalu menghapus objek setelah proses penutupan selesai.",
       ],
       rows: [
         ["CWnd::PostNcDestroy", "virtual void PostNcDestroy()", "void", "Hook setelah HWND terlepas; base implementation tidak menghapus objek C++."],
@@ -261,14 +261,14 @@ export const chapter6 = {
   status: "ready",
   estimatedMinutes: 80,
   summary:
-    "Menggunakan wrapper Common Controls MFC untuk tabel, pohon, tab, indikator progres, slider, tanggal, dan image list beserta alur notifikasi WM_NOTIFY.",
+    "Kita akan memakai list, tree, tab, progress, slider, pemilih tanggal, dan image list, lalu mengikuti notifikasi WM_NOTIFY yang dikirim kontrol.",
   subChapters: [
     lesson({
       id: "bab-6-1",
       title: "6.1 InitCommonControlsEx dan CListCtrl Report View",
       explanation: [
-        "Common Controls adalah kontrol native dari comctl32, sementara CListCtrl adalah wrapper MFC yang mengelola HWND list-view. Sebelum membuat kelas kontrol tertentu, inisialisasikan kelas common controls yang diperlukan melalui InitCommonControlsEx (atau mekanisme bootstrap yang sesuai versi). Resource dialog menetapkan ID/style; `LVS_REPORT` mengaktifkan kolom. Kolom pertama memakai `InsertItem`, sedangkan kolom berikutnya memakai `SetItemText(row, subItem, text)`.",
-        "Interaksi list-view mengirim WM_NOTIFY ke parent. ON_NOTIFY memetakan control ID dan notification code seperti LVN_ITEMCHANGED ke handler dengan NMHDR/LRESULT. Handler harus menguji state bits (misalnya LVIS_SELECTED) karena LVN_ITEMCHANGED juga muncul untuk perubahan state lain dan saat item diperbarui program.",
+        "Common Controls adalah kontrol Windows dari comctl32, dan CListCtrl adalah wrapper MFC untuk list-view. Sebelum memakainya, pastikan kelas kontrol yang diperlukan sudah diinisialisasi melalui InitCommonControlsEx(). Atur style LVS_REPORT untuk tampilan berkolom. Ingat pola kolomnya: InsertItem() mengisi kolom pertama, sedangkan SetItemText(row, subItem, text) mengisi kolom berikutnya.",
+        "Saat keadaan list-view berubah, kontrol mengirim WM_NOTIFY ke parent. ON_NOTIFY menghubungkan control ID dan kode seperti LVN_ITEMCHANGED ke handler. Notifikasi ini juga muncul untuk perubahan selain pemilihan, jadi periksa state bits, misalnya LVIS_SELECTED, sebelum menjalankan logika pilihan.",
       ],
       rows: [
         ["InitCommonControlsEx", "BOOL InitCommonControlsEx(const INITCOMMONCONTROLSEX* controls)", "BOOL", "Mendaftarkan kelas kontrol common-controls tertentu sebelum dibuat."],
@@ -356,8 +356,8 @@ void CFilesDlg::OnItemChanged(NMHDR* header, LRESULT* result)
       id: "bab-6-2",
       title: "6.2 CTreeCtrl, HTREEITEM, dan TVN_SELCHANGED",
       explanation: [
-        "CTreeCtrl menyimpan item dalam struktur pohon dan mengembalikan HTREEITEM sebagai handle opaque ke node, bukan indeks array. Relasi parent/child dibangun melalui InsertItem dan HTREEITEM parent. Untuk data aplikasi, simpan pointer/data ID terpisah via SetItemData; jangan mengasumsikan urutan item stabil setelah insert/delete.",
-        "Tree notification juga berjalan melalui WM_NOTIFY. TVN_SELCHANGED menyediakan NMTREEVIEW berisi item lama dan baru. Kode handler sebaiknya memeriksa `itemNew.hItem`, mengambil text/data node, lalu memperbarui panel detail. Jika node dimuat secara lazy, TVN_ITEMEXPANDING dapat dipakai untuk membuat anak tepat sebelum ekspansi.",
+        "CTreeCtrl menyimpan item sebagai cabang dan node. InsertItem() mengembalikan HTREEITEM, yaitu handle ke node, bukan nomor indeks. Pakai handle parent saat membuat anak. Kalau node perlu terhubung ke data aplikasi, simpan ID atau pointer lewat SetItemData(); jangan mengandalkan posisi item karena bisa berubah setelah insert atau delete.",
+        "Perubahan pilihan tree juga datang lewat WM_NOTIFY. Pada TVN_SELCHANGED, struktur NMTREEVIEW memberi tahu item lama dan item baru. Periksa `itemNew.hItem`, ambil teks atau data node, lalu perbarui panel detail. Kalau anak node baru dibuat saat dibutuhkan, TVN_ITEMEXPANDING bisa menjadi tempat untuk memuatnya.",
       ],
       rows: [
         ["CTreeCtrl::InsertItem", "HTREEITEM InsertItem(LPCTSTR text, HTREEITEM parent = TVI_ROOT, HTREEITEM after = TVI_LAST)", "HTREEITEM", "Membuat node; return adalah handle node yang dapat dipakai sebagai parent."],
@@ -421,8 +421,8 @@ void CProjectDlg::OnTreeSelChanged(NMHDR* header, LRESULT* result)
       id: "bab-6-3",
       title: "6.3 CTabCtrl dan Dialog Multi-Halaman",
       explanation: [
-        "CTabCtrl hanya mengelola tab header dan selection; ia tidak otomatis membuat atau menampilkan page dialog. Arsitektur yang umum adalah satu container dialog memiliki beberapa child dialog, lalu saat selection berubah container menyembunyikan page lama dan menampilkan page baru. Setiap page memakai style WS_CHILD, bukan WS_POPUP, dan posisinya disesuaikan dengan area display tab.",
-        "Alternatif MFC seperti CPropertySheet mengelola halaman properti lengkap, tetapi CTabCtrl memberi kontrol layout lebih fleksibel. Notification TCN_SELCHANGE dikirim setelah tab berubah; baca GetCurSel lalu pilih page. Hindari membuat ulang semua page pada setiap klik karena kehilangan state dan menambah biaya resource.",
+        "CTabCtrl hanya mengurus tab header dan tab yang dipilih. Ia tidak membuat halaman dialog untukmu. Pola yang umum adalah menaruh beberapa child dialog di dalam container, lalu menyembunyikan halaman lama dan menampilkan halaman baru saat pilihan berubah. Setiap page memakai WS_CHILD, bukan WS_POPUP, dan posisinya mengikuti area isi tab.",
+        "Kalau kamu ingin halaman properti yang sudah terkelola, CPropertySheet bisa lebih praktis. CTabCtrl memberi kebebasan layout yang lebih besar. Saat TCN_SELCHANGE tiba, baca GetCurSel() lalu tampilkan page yang sesuai. Buat page sekali dan gunakan kembali; membuat ulang setiap kali tab diklik bisa menghilangkan state pengguna dan memboroskan resource.",
       ],
       rows: [
         ["CTabCtrl::InsertItem", "int InsertItem(int index, LPCTSTR text)", "int", "Menambahkan tab dan labelnya."],
@@ -508,8 +508,8 @@ void CSettingsHost::OnTabChanged(NMHDR*, LRESULT* result)
       id: "bab-6-4",
       title: "6.4 Progress, Slider, Date-Time, dan CImageList",
       explanation: [
-        "CProgressCtrl, CSliderCtrl, dan CDateTimeCtrl membungkus kontrol native untuk menampilkan progress, nilai kontinu, dan waktu/tanggal. Nilai state dikirim melalui method range/position dan notification kontrol. Range perlu disepakati dengan model aplikasi; jangan menganggap progress bar mengukur waktu secara otomatis.",
-        "CImageList adalah koleksi bitmap/icon dengan ukuran sel konsisten yang dipakai oleh list/tree/tab controls. Attach image list pada control dengan tipe yang tepat (normal/small/state); resource icon harus sesuai ukuran dan depth. Kontrol tidak mengambil alih ownership semua image list dalam setiap pola, jadi dokumentasikan siapa yang menghancurkan objek CImageList.",
+        "CProgressCtrl, CSliderCtrl, dan CDateTimeCtrl adalah wrapper MFC untuk kontrol progress, slider, dan pemilih tanggal/waktu. Kamu mengatur nilainya melalui method range atau position, lalu menangani notifikasi kontrol bila dibutuhkan. Progress bar hanya menampilkan nilai yang diberikan aplikasi; ia tidak mengukur waktu atau pekerjaan secara otomatis.",
+        "CImageList menyimpan kumpulan bitmap atau ikon dengan ukuran sel yang seragam. List, tree, dan tab control dapat memakai image list untuk ikon normal, kecil, atau state. Pastikan ukuran dan format ikon cocok. Periksa ownership-nya juga: jangan menganggap kontrol selalu akan menghancurkan CImageList untukmu.",
       ],
       rows: [
         ["CProgressCtrl::SetRange32", "void SetRange32(int min, int max)", "void", "Menentukan rentang progress dengan integer 32-bit."],
@@ -583,14 +583,14 @@ export const chapter7 = {
   status: "ready",
   estimatedMinutes: 65,
   summary:
-    "Menyusun command surface MFC lewat menu, popup context, toolbar, status pane, UI update handlers, dan accelerator table.",
+    "Di sini kamu akan menyusun menu, context menu, toolbar, dan status bar, lalu mengatur status command serta shortcut keyboard.",
   subChapters: [
     lesson({
       id: "bab-7-1",
       title: "7.1 CMenu Dinamis dan Popup Context Menu",
       explanation: [
-        "Menu aplikasi umumnya disimpan sebagai resource, tetapi CMenu dapat membuat atau mengubah menu saat runtime. Menu popup lokal berguna untuk context menu: OnContextMenu menerima koordinat layar, TrackPopupMenu menjalankan menu, dan command hasil pilihan kembali melalui WM_COMMAND/message map. Koordinat context menu perlu ditangani khusus untuk keyboard (`(-1,-1)`) dengan memetakan titik fokus ke screen coordinates.",
-        "CMenu adalah wrapper handle HMENU. Menu yang dibuat atau dimuat harus memiliki ownership jelas; detach/attach mengubah siapa yang menghancurkan HMENU. Untuk menu resource, LoadMenu menghasilkan menu dengan lifecycle CMenu; untuk popup sementara, destructor wrapper melepaskan resource sesuai pola MFC.",
+        "Menu biasanya disimpan sebagai resource, tetapi CMenu juga bisa membuat atau mengubahnya saat program berjalan. Untuk context menu, OnContextMenu menerima lokasi klik dan TrackPopupMenu menampilkan pilihan. Command yang dipilih masuk lagi lewat WM_COMMAND dan message map. Klik kanan dari keyboard dapat memberi koordinat `(-1, -1)`, jadi tentukan posisi menu dari kontrol yang sedang fokus.",
+        "CMenu membungkus handle HMENU. Tentukan siapa yang memiliki menu karena Attach() dan Detach() dapat mengubah siapa yang bertanggung jawab menghancurkannya. Menu dari resource dikelola melalui lifecycle CMenu. Untuk popup sementara, ikuti pola MFC agar handle dilepas saat wrapper selesai dipakai.",
       ],
       rows: [
         ["CMenu::CreatePopupMenu", "BOOL CreatePopupMenu()", "BOOL", "Membuat menu popup kosong."],
@@ -642,8 +642,8 @@ void CCanvasView::OnClearSelection()
       id: "bab-7-2",
       title: "7.2 CToolBar, CStatusBar, dan Pane Indicators",
       explanation: [
-        "CMainFrame menjadi pemilik visual command bars klasik: toolbar berisi tombol yang umumnya berbagi command ID dengan menu, sementara status bar memetakan pane ke indikator resource. CreateEx/LoadToolBar menghubungkan toolbar dengan resource bitmap/tool buttons; SetIndicators menghubungkan ID pane dan string table. Lebar pane status dapat ditetapkan agar teks status dan indikator tetap terbaca.",
-        "Urutan inisialisasi penting: base OnCreate lebih dahulu, lalu toolbar/status bar dibuat dan dipasang. Docking memerlukan EnableDocking pada frame dan toolbar. Resource command ID menjadi penghubung untuk menu, accelerator, toolbar, handler, dan UI update sehingga satu aksi memiliki perilaku konsisten di semua permukaan.",
+        "Pada antarmuka klasik, CMainFrame biasanya membuat toolbar dan status bar. Tombol toolbar dapat memakai command ID yang sama dengan menu, sehingga aksinya konsisten. CreateEx() atau LoadToolBar() menyiapkan toolbar dari resource, sementara SetIndicators() menghubungkan pane status bar ke ID dan string. Atur lebar pane agar teks status tidak terpotong.",
+        "Di OnCreate(), panggil implementasi base class terlebih dahulu, lalu buat dan pasang toolbar serta status bar. Kalau toolbar harus bisa dock, aktifkan docking pada frame dan toolbar. Satu command ID dapat menghubungkan menu, shortcut, toolbar, handler, dan pembaruan status UI.",
       ],
       rows: [
         ["CToolBar::CreateEx", "BOOL CreateEx(CWnd* parent, DWORD style, DWORD exStyle = 0)", "BOOL", "Membuat toolbar dan mengatur extended style."],
@@ -695,8 +695,8 @@ int CMainFrame::OnCreate(LPCREATESTRUCT create)
       id: "bab-7-3",
       title: "7.3 ON_UPDATE_COMMAND_UI dan State Machine CCmdUI",
       explanation: [
-        "MFC secara berkala memperbarui state menu/toolbar saat idle. ON_UPDATE_COMMAND_UI menerima CCmdUI* yang mengabstraksikan item menu, tombol toolbar, atau elemen command UI. Handler dapat memanggil Enable, SetCheck, SetRadio, dan SetText berdasarkan selection, modified flag, atau capability dokumen. Jadi handler command dan handler update adalah dua operasi: satu mengeksekusi aksi, yang lain merefleksikan apakah aksi tersedia.",
-        "Update UI berulang berarti handler harus ringan, bebas side effect, dan tidak mengubah model. Untuk kontrol yang bukan menu/toolbar, auto-update bergantung pada routing/notification parent dan tidak semua kontrol dipoll dengan mekanisme yang sama. Pada dialog, atur state kontrol secara eksplisit ketika state aplikasi berubah.",
+        "MFC memeriksa keadaan menu dan toolbar secara berkala. Handler ON_UPDATE_COMMAND_UI menerima CCmdUI* agar kamu bisa memanggil Enable(), SetCheck(), SetRadio(), atau SetText(). Misalnya, tombol Save aktif hanya saat dokumen berubah. Pisahkan tugas ini dari ON_COMMAND: handler command menjalankan aksi, sedangkan update handler menggambarkan apakah aksi tersedia.",
+        "Karena update handler dapat dipanggil berulang kali, buatlah singkat dan tanpa side effect. Jangan mengubah data model di sana. Kontrol biasa di dialog tidak selalu mengikuti mekanisme auto-update menu dan toolbar, jadi ubah state-nya secara eksplisit saat keadaan aplikasi berubah.",
       ],
       rows: [
         ["ON_UPDATE_COMMAND_UI", "ON_UPDATE_COMMAND_UI(id, memberFxn)", "macro", "Mendaftarkan handler pembaruan state command."],
@@ -747,8 +747,8 @@ void CEditorView::OnUpdateEditCut(CCmdUI* commandUI)
       id: "bab-7-4",
       title: "7.4 Accelerator Table dan Translasi Keyboard",
       explanation: [
-        "Accelerator table memetakan kombinasi keyboard ke command ID, bukan langsung ke fungsi. Saat frame memuat resource frame, MFC menerjemahkan accelerator dalam PreTranslateMessage sebelum dispatch window message normal; command yang dihasilkan mengikuti jalur routing sama dengan menu/toolbar. Karena memakai ID yang sama, shortcut dan menu konsisten dengan enable/check state command.",
-        "Resource Editor menyimpan tabel accelerator di .rc dengan ID resource (sering IDR_MAINFRAME). Jika dibuat manual, HACCEL harus dihancurkan saat tidak dipakai. Accelerator Ctrl+F misalnya tidak otomatis berarti pencarian tersedia: command ID tetap harus mempunyai handler dan sebaiknya update UI yang sesuai.",
+        "Accelerator table menghubungkan kombinasi tombol ke command ID, bukan langsung ke fungsi. MFC membaca shortcut sebelum mengirim pesan jendela biasa, lalu command yang dihasilkan masuk ke jalur routing yang sama dengan menu dan toolbar. Karena ID-nya sama, status aktif atau nonaktifnya juga bisa konsisten.",
+        "Resource Editor menyimpan accelerator table di file .rc, sering dengan IDR_MAINFRAME. Jika kamu membuat HACCEL sendiri, lepaskan handle saat tidak digunakan. Ctrl+F tidak otomatis membuat fitur pencarian; command ID-nya tetap perlu handler dan, bila perlu, update UI.",
       ],
       rows: [
         ["LoadAccelerators", "HACCEL LoadAccelerators(HINSTANCE instance, LPCTSTR tableName)", "HACCEL", "Memuat tabel accelerator resource."],
@@ -802,14 +802,14 @@ export const chapter8 = {
   status: "ready",
   estimatedMinutes: 85,
   summary:
-    "Menjelajahi perluasan MFC Feature Pack: kelas Ex, visual manager, Ribbon, docking panes, dan property grid dengan perhatian pada kompatibilitas proyek VS2010.",
+    "Kita akan melihat kelas Ex, visual manager, Ribbon, docking pane, dan property grid, sambil menjaga urutan migrasi proyek VS2010 tetap aman.",
   subChapters: [
     lesson({
       id: "bab-8-1",
       title: "8.1 CWinAppEx, CFrameWndEx, dan CMFCVisualManager",
       explanation: [
-        "MFC Feature Pack menambahkan kelas Ex untuk state UI, docking, customization, dan visual management yang lebih kaya. Migrasi bukan sekadar mengganti nama base class: wizard dapat mengubah deklarasi aplikasi/frame, resource, initialization order, serta serialization state UI. Kelas lama tetap valid untuk aplikasi klasik; migrasikan bertahap dan pertahankan message map/resource ID yang sudah dipakai.",
-        "CMFCVisualManager memilih renderer tema untuk control bars, menu, dan Ribbon. SetDefaultManager menerima CRuntimeClass manager; untuk Office 2007 style, pilih CMFCVisualManagerOffice2007 dan gaya Blue/Black/Silver. Tema tidak mengganti resource bitmap/icon dan bukan system-wide setting. Lakukan pemilihan sebelum membuat jendela agar seluruh visual manager konsisten.",
+        "MFC Feature Pack menambahkan kelas Ex dan kontrol visual yang lebih kaya, termasuk docking dan pengaturan tema. Migrasi bukan sekadar mengganti nama base class; periksa juga deklarasi aplikasi, frame, resource, urutan inisialisasi, dan penyimpanan state UI. Kelas lama tetap bisa dipakai, jadi migrasikan bertahap dan pertahankan ID resource yang sudah digunakan.",
+        "CMFCVisualManager memilih gaya gambar untuk control bar, menu, dan Ribbon. Untuk tampilan Office 2007, misalnya, gunakan CMFCVisualManagerOffice2007 lalu pilih tema Blue, Black, atau Silver. Visual manager tidak mengganti bitmap atau ikon resource. Atur temanya sebelum membuat jendela agar tampilan awal konsisten.",
       ],
       rows: [
         ["CWinAppEx::InitInstance", "virtual BOOL InitInstance()", "BOOL", "Inisialisasi aplikasi Feature Pack, state UI, dan frame."],
@@ -870,8 +870,8 @@ int CModernFrame::OnCreate(LPCREATESTRUCT create)
       id: "bab-8-2",
       title: "8.2 Ribbon: Category, Panel, dan Button",
       explanation: [
-        "CMFCRibbonBar menggantikan pola menu/toolbar klasik dengan hierarchy tab/category -> panel -> element. Button tetap memakai command ID sehingga command routing dan ON_UPDATE_COMMAND_UI dapat dipakai kembali. Ribbon dapat dibangun lewat resource Ribbon Editor atau secara programatik; resource lebih mudah dipelihara untuk UI besar, sedangkan pembuatan programatik cocok untuk demonstrasi/dynamic UI.",
-        "Frame mengelola layout Ribbon sebagai control bar. Category mengelompokkan pekerjaan, panel mengelompokkan aksi terkait, dan button dapat menjadi push button, checkbox, atau split button. Gambar kecil/besar menjadi resource visual; pastikan resource tersedia dan ukuran cocok. Ribbon state/visual manager harus diinisialisasi dalam urutan yang sesuai sebelum window ditampilkan.",
+        "CMFCRibbonBar menyusun perintah sebagai tab atau category, panel, lalu elemen seperti button. Tombol tetap memakai command ID, sehingga routing dan ON_UPDATE_COMMAND_UI masih bisa digunakan. Untuk antarmuka besar, resource Ribbon Editor biasanya lebih mudah dirawat; pembuatan lewat kode cocok untuk UI dinamis atau contoh kecil.",
+        "Frame mengatur posisi Ribbon sebagai control bar. Category mengelompokkan jenis pekerjaan, panel mengumpulkan aksi terkait, dan tombol bisa berupa push button, checkbox, atau split button. Siapkan resource gambar dengan ukuran yang sesuai. Inisialisasikan Ribbon dan visual manager sebelum menampilkan window.",
       ],
       rows: [
         ["CMFCRibbonBar::Create", "BOOL Create(CFrameWnd* parentFrame)", "BOOL", "Membuat ribbon bar dan mengaitkannya dengan frame."],
@@ -928,8 +928,8 @@ void CRibbonFrame::OnExport()
       id: "bab-8-3",
       title: "8.3 CDockablePane dan Layout Docking",
       explanation: [
-        "CDockablePane adalah panel yang dapat dock, float, auto-hide, dan ditempatkan relatif terhadap frame. Frame menyiapkan docking dengan EnableDocking dan mengaktifkan auto-hide/slide behavior; pane dibuat dengan control ID stabil agar state layout dapat disimpan dan dipulihkan. Pane lazim berisi child control seperti tree/list, bukan menggambar semua UI sendiri.",
-        "Docking framework mengatur ukuran dan posisi pane melalui layout passes. Jangan menyimpan posisi layar absolut sebagai state UI; biarkan docking manager memulihkan layout. Saat pane dibuat, buat child control dengan child ID yang valid dan resize saat ukuran pane berubah. CFrameWndEx/CWinAppEx menawarkan mekanisme state persistence yang bisa diaktifkan sesuai kebutuhan aplikasi.",
+        "CDockablePane adalah panel yang bisa ditempelkan ke sisi frame, dibuat mengambang, atau disembunyikan otomatis. Aktifkan docking pada frame dan pane, lalu berikan Control ID yang stabil agar layout bisa disimpan dan dipulihkan. Pane biasanya menampung child control seperti tree atau list; biarkan kontrol itu mengurus tampilannya sendiri.",
+        "MFC menghitung ulang ukuran dan posisi pane saat layout berubah. Simpan konfigurasi docking, bukan koordinat layar mentah, supaya layout dapat dipulihkan dengan benar. Buat child control dengan ID valid dan sesuaikan ukurannya saat pane berubah. CFrameWndEx dan CWinAppEx menyediakan fasilitas untuk menyimpan state UI jika aplikasimu membutuhkannya.",
       ],
       rows: [
         ["CDockablePane::Create", "BOOL Create(LPCTSTR title, CWnd* parent, const RECT& rect, BOOL hasGripper, UINT id, DWORD style, DWORD tabbedStyle = AFX_CBRS_REGULAR_TABS, DWORD controlBarStyle = AFX_DEFAULT_DOCKING_PANE_STYLE, CCreateContext* context = NULL)", "BOOL", "Membuat pane dockable dengan ID stabil dan mengatur gaya tab/control bar."],
@@ -989,8 +989,8 @@ void COutputPane::OnSize(UINT type, int cx, int cy)
       id: "bab-8-4",
       title: "8.4 CMFCPropertyGridCtrl untuk Editor Properti",
       explanation: [
-        "CMFCPropertyGridCtrl menyediakan property inspector berhierarki dengan kategori, editor nilai, checkbox, dan validasi. Property adalah object CMFCPropertyGridProperty yang ditambahkan ke grid; category mengelompokkan property. Grid tidak otomatis mengikat seluruh object model aplikasi: handler value-changed perlu membaca property dan memvalidasi lalu menerapkan nilai ke model.",
-        "Nilai disimpan sebagai VARIANT/COleVariant agar tipe string, integer, boolean, dan date dapat diedit lewat editor yang sesuai. Simpan pointer/model key pada property bila perlu mengidentifikasi target. Saat perubahan invalid, pulihkan nilai lama atau tampilkan feedback; jangan menerapkan sebagian state sebelum validasi semua property selesai.",
+        "CMFCPropertyGridCtrl membuat panel properti berisi kategori dan editor nilai. Kamu menambahkan setiap property sebagai CMFCPropertyGridProperty. Grid tidak otomatis mengubah model aplikasi, jadi tangani event perubahan: baca nilai, validasi, lalu terapkan ke objek yang sesuai.",
+        "Nilai property memakai VARIANT atau COleVariant agar tipe seperti teks, integer, boolean, dan tanggal bisa diedit. Simpan identitas model bila kamu perlu tahu objek mana yang sedang diubah. Jika nilainya tidak valid, beri tahu pengguna dan pulihkan nilai lama; jangan menerapkan sebagian perubahan sebelum semua validasi selesai.",
       ],
       rows: [
         ["CMFCPropertyGridCtrl::AddProperty", "BOOL AddProperty(CMFCPropertyGridProperty* property, BOOL redraw = TRUE, BOOL adjustLayout = TRUE)", "BOOL", "Menambahkan property/category; grid mengambil ownership property."],

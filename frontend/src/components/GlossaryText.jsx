@@ -3,8 +3,10 @@ import glossaryTerms from "@/data/glossaryTerms";
 
 const termsByLength = [...glossaryTerms].sort((a, b) => b.term.length - a.term.length);
 const termsByName = new Map(termsByLength.map((entry) => [entry.term.toLocaleLowerCase(), entry]));
-const glossaryPatternSource =
-  `(^|[^\\p{L}\\p{N}_])(${termsByLength.map(({ term }) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=$|[^\\p{L}\\p{N}_])`;
+const glossaryPattern = new RegExp(
+  `(^|[^\\p{L}\\p{N}_])(${termsByLength.map(({ term }) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=$|[^\\p{L}\\p{N}_])`,
+  "giu",
+);
 
 function TermPopover({ term }) {
   const [open, setOpen] = useState(false);
@@ -35,8 +37,7 @@ export default function GlossaryText({ text }) {
   const pieces = useMemo(() => {
     const result = [];
     let cursor = 0;
-    const matcher = new RegExp(glossaryPatternSource, "giu");
-    for (const match of text.matchAll(matcher)) {
+    for (const match of text.matchAll(glossaryPattern)) {
       const termStart = match.index + match[1].length;
       const term = termsByName.get(match[2].toLocaleLowerCase());
       if (!term) continue;
